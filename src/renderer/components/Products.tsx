@@ -66,7 +66,7 @@ export default function Products({ items = [], productsLoaded = false, onAddProd
           ))
           .filter(p => !effectiveFilter || p.nombre.toLowerCase().includes(effectiveFilter.toLowerCase()))
           .map((p) => (
-          <div key={p.id}><TWProductCard product={p} isSelected={Number(selectedProductId) === Number(p.id)} onAdd={(prod)=>{ if(onAddProduct) onAddProduct(prod)}} />{retail&&<div style={{fontSize:13,padding:'4px 8px',color:!availability[p.id]?.available?'#b91c1c':'#374151'}}>{!availability[p.id]?.configured?'Sin configurar':availability[p.id].available===0?'Agotado / sin unidades libres':availability[p.id].available+' disponibles'}{availability[p.id]?.low?' · Stock bajo':''}</div>}</div>
+          <div key={p.id}><TWProductCard product={p} isSelected={Number(selectedProductId) === Number(p.id)} onAdd={(prod)=>{ if(onAddProduct) onAddProduct(prod)}} />{retail&&(!availability[p.id]?.configured||availability[p.id].available===0)&&<div style={{fontSize:12,padding:'4px 8px',color:'#64748b'}}>{!availability[p.id]?.configured?'Sin configurar':'Sin existencias disponibles'}</div>}</div>
         ))}
       </div>
     </div>

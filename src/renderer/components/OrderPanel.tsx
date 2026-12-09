@@ -76,19 +76,20 @@ export default function OrderPanel({
       {limits && <style>{`
 .retail-order{background:#fff;color:#29292e;border-radius:12px;padding:16px;gap:12px}
 .retail-order .panel-header{display:flex;justify-content:space-between;align-items:center;padding:8px 0 14px;border-bottom:1px solid #e5e7eb;background:transparent}
+.retail-order .panel-header strong{color:#29292e!important;font-size:16px;font-weight:700;opacity:1!important;text-shadow:none!important}
 .retail-order .order-row{border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin:8px 0;background:#fff;flex-wrap:wrap;gap:8px}
 .retail-order .order-name{font-weight:600;font-size:14px;color:#29292e}
 .retail-order .order-price{color:#64748b;font-size:12px}
 .retail-order .order-qty button{background:#f6f7f9;color:#334155;border:1px solid #e5e7eb;border-radius:6px;min-width:28px;min-height:28px}
 .retail-order .order-qty button:disabled{opacity:.4}
 .retail-order .order-footer{background:#fff;border-top:1px solid #e5e7eb;padding-top:16px}
-.retail-order .order-total{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#64748b}
-.retail-order .order-total strong{font-size:26px;color:#29292e}
+.retail-order .order-total{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:#64748b}
+.retail-order .order-total strong{font-size:20px!important;color:#29292e}
 .retail-order .order-actions .primary{background:#e98238;color:white;border:0;border-radius:8px}
 .retail-order .order-actions .primary:disabled{opacity:.45}
 .retail-order .empty-msg{color:#64748b;font-size:13px;padding:24px 8px}
 `}</style>}
-      <div className="panel-header"><strong>{limits ? 'Venta actual' : 'Productos Total'}</strong>{limits && <span style={{fontSize:12,color:'#64748b'}}>{items.reduce((n,i)=>n+i.qty,0)} unidades</span>}</div>
+      <div className="panel-header"><strong>{limits ? 'Venta actual' : 'Productos Total'}</strong>{limits && <span style={{fontSize:12,color:'#64748b'}}>{items.reduce((n,i)=>n+i.qty,0)} {items.reduce((n,i)=>n+i.qty,0)===1?"unidad":"unidades"}</span>}</div>
 
       <div className={`order-list ${items.length === 0 ? 'order-list-empty' : ''}`}>
         {items.length === 0 && <div className="empty-msg">{limits ? "Agrega productos para iniciar una venta" : "No hay items en la orden"}</div>}
@@ -98,7 +99,7 @@ export default function OrderPanel({
               <div className="order-name">{it.name}</div>
               {it.variant_id&&<div style={{fontSize:12}}>{it.talla||"Unitalla"} {it.color||""}{limits&&it.qty>(limits[it.key||""]??0)?" · Stock insuficiente":""}</div>}
               {it.options ? <div style={{ fontSize: 12, color: '#666', marginTop: 4 }}>{typeof it.options === 'object' ? (`Salsa: ${it.options.salsa}${it.options.extra ? ' — Extra' : ''}`) : String(it.options)}</div> : null}
-              <div className="order-price">${it.price.toFixed(2)}{limits ? " / unidad" : ""}</div>{limits && <div style={{fontWeight:600,marginTop:5}}>${(Math.round(it.price*100)*it.qty/100).toFixed(2)}</div>}
+              <div className="order-price">${it.price.toFixed(2)}{limits ? " / unidad" : ""}</div>{limits && <div style={{fontWeight:600,fontSize:14,marginTop:5}}>${(Math.round(it.price*100)*it.qty/100).toFixed(2)}</div>}
             </div>
 
             <div className="order-qty">
@@ -113,7 +114,7 @@ export default function OrderPanel({
 
 
       <div className="order-footer">
-        <div className="order-total">Total: <strong>${total.toFixed(2)}</strong></div>
+        <div className="order-total"><span>Total:</span> <strong>${total.toFixed(2)}</strong></div>
         <div className="order-actions">
             <button className="btn ghost" onClick={() => onCancel && onCancel()}>Cancelar</button>
             <button className="btn primary" disabled={checkoutDisabled || (!!limits && items.length===0)} title={checkoutDisabled?"Cobro comercial pendiente":undefined} onClick={() => onCheckout && onCheckout()}>Cobrar</button>

@@ -1,3 +1,4 @@
+import { createSqliteStore } from './sqlite_store'
 import { migrateRetailSchema } from './retail_schema'
 import path from 'path'
 import crypto from 'crypto'
@@ -10,8 +11,8 @@ let runtimeUserDataPath: string | null = null
 const SALES_IMPORT_ONLY = (process.env.SALES_IMPORT_ONLY === '1' || String(process.env.SALES_IMPORT_ONLY).toLowerCase() === 'true')
 
 const makeNoopDb = () => {
-  const noopStmt = { all: () => [], get: () => undefined, run: () => ({ lastInsertRowid: 0, changes: 0 }) }
-  return { prepare: () => noopStmt, exec: () => undefined, pragma: () => undefined, transaction: (fn: Function) => () => { try { fn() } catch (e) { console.error('[main][db] noop tx error', e && (e as Error).message) } } }
+  const unavailable = () => { throw new Error('SQLite unavailable; restart required') }
+  return { prepare: unavailable, exec: unavailable, pragma: unavailable, transaction: unavailable }
 }
 
 // Module-level helpers (hoisted so both initDatabase and dbApi can use them)
@@ -261,87 +262,9 @@ export const initDatabase = async (userDataPath: string) => {
     const u8 = fileExists ? new Uint8Array(fs.readFileSync(file)) : undefined
     const sqlDb = u8 ? new SQL.Database(u8) : new SQL.Database()
 
-    const persist = (strict = false) => {
-      try {
-        const data = Buffer.from(sqlDb.export())
-        sqlDb.run('PRAGMA foreign_keys = ON')
-        fs.mkdirSync(path.dirname(file), { recursive: true })
-        const tmp = file + '.tmp'
-        fs.writeFileSync(tmp, data)
-        try {
-          fs.renameSync(tmp, file)
-        } catch (err) {
-          // On Windows `rename` can fail with EPERM/EACCES if target is locked.
-          // Try safe fallbacks: remove target then rename, else copy over and remove tmp.
-          try {
-            if (fs.existsSync(file)) {
-              try { fs.unlinkSync(file) } catch (_) { /* ignore unlink failure */ }
-            }
-            fs.renameSync(tmp, file)
-          } catch (err2) {
-            try {
-              fs.copyFileSync(tmp, file)
-              try { fs.unlinkSync(tmp) } catch (_) { /* ignore */ }
-            } catch (err3) {
-              // rethrow the most relevant error
-              throw err3 || err2 || err
-            }
-          }
-        }
-      } catch (e) {
-        console.error('[main][db] persist error', e && (e as Error).message)
-        if (strict) throw e
-      }
-    }
-
-    const makeStmt = (sql: string) => ({
-      all: (params: any[] = []) => {
-        const stmt = sqlDb.prepare(sql)
-        try {
-          if (params && params.length) stmt.bind(params)
-          const cols = stmt.getColumnNames ? stmt.getColumnNames() : []
-          const out: any[] = []
-          while (stmt.step()) {
-            const row = stmt.get()
-            const obj: any = {}
-            for (let i = 0; i < cols.length; i++) obj[cols[i]] = row[i]
-            out.push(obj)
-          }
-          return out
-        } finally { stmt.free() }
-      },
-      get: (params: any[] = []) => {
-        const stmt = sqlDb.prepare(sql)
-        try {
-          if (params && params.length) stmt.bind(params)
-          const cols = stmt.getColumnNames ? stmt.getColumnNames() : []
-          const ok = stmt.step()
-          if (!ok) return undefined
-          const row = stmt.get()
-          const obj: any = {}
-          for (let i = 0; i < cols.length; i++) obj[cols[i]] = row[i]
-          return obj
-        } finally { stmt.free() }
-      },
-      run: (params: any[] = []) => {
-        const stmt = sqlDb.prepare(sql)
-        try {
-          if (params && params.length) stmt.bind(params)
-          stmt.step()
-          persist()
-          return { lastInsertRowid: 0, changes: 1 }
-        } finally { stmt.free() }
-      }
-    })
-
-    db = {
-      prepare: (sql: string) => makeStmt(sql),
-      exec: (s: string) => { sqlDb.run(s); persist() },
-      pragma: (_: string) => undefined,
-      transaction: (fn: Function) => () => { try { fn(); persist() } catch (e) { console.error('[main][db] tx error', e && (e as Error).message) } }
-    }
-
-    
+    const store = createSqliteStore(SQL, sqlDb, file)
+    const persist = store.persist
+    db = store.db
 
     // Ensure schema
     db.exec(`CREATE TABLE IF NOT EXISTS ingredients (
@@ -485,8 +408,8 @@ export const initDatabase = async (userDataPath: string) => {
       updated_at TEXT DEFAULT (datetime('now'))
     );`)
 
-    if (migrateRetailSchema(sqlDb)) persist(true)
-    sqlDb.run('PRAGMA foreign_keys = ON')
+    if (migrateRetailSchema(store.raw())) persist()
+    store.raw().run('PRAGMA foreign_keys = ON')
 
     // ensure product columns exist (category, subcategory, descripcion, image_url)
     const prodCols = db.prepare("PRAGMA table_info(products)").all()
@@ -724,7 +647,7 @@ export const dbApi = {
         return { success: false, error: 'sales_import_restricted' }
       }
       db.transaction(() => {
-        try { db.exec('DELETE FROM sales') } catch (e) { /* ignore */ }
+        db.exec('DELETE FROM sales')
         const ins = db.prepare('INSERT INTO sales (product_id, order_id, cantidad, total, ticket_id, is_delivery, staff_id, table_id, ticket, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
         for (const r of rows) {
           const pid = r.product_id || r.productId || null

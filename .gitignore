@@ -4,3 +4,31 @@ secrets/
 # Node modules and build outputs (keep existing patterns)
 node_modules/
 dist/
+
+# Build outputs
+release/
+out/
+
+# Local credentials
+.env
+.env.*
+!.env.example
+
+# Local databases and backups
+*.db
+*.db-*
+*.db.*.bak
+*.sqlite
+*.sqlite3
+
+# Generated logs and reports
+*.log
+reports/
+cafeteria-err.txt
+cafeteria-out.txt
+
+# OS and Python temporary files
+.DS_Store
+Thumbs.db
+.venv/
+__pycache__/

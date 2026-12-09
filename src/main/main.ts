@@ -93,6 +93,18 @@ app.whenReady().then(async () => {
   console.log('[main] process.env.NODE_ENV=', process.env.NODE_ENV, 'ELECTRON_IS_DEV=', process.env.ELECTRON_IS_DEV, 'npm_lifecycle_event=', process.env.npm_lifecycle_event)
   console.log('[main] electron-is-dev detected isDev=', isDev)
   const userData = app.getPath('userData')
+  const retailPreview = process.env.FLUX_RETAIL_PREVIEW === '1'
+  if (retailPreview) {
+    for (const key of Object.keys(process.env)) if (key.startsWith('FIRESTORE_') || key === 'FIREBASE_SYNC_ON_START') process.env[key] = '0'
+    console.log('[main] retail preview: flux-ops.db; legacy imports and Firestore disabled')
+  }
+  const readOnlyChannels = new Set(['getProducts','getInventory','readInventoryCsv','getProductImagePath','getUsers','getOrders','getCancelledOrdersCount','login','getReports','getStaff','getAllSales','readSalesCsv','getTables','getIngredientHistory','checkCombinedOrderAvailability'])
+  const handle = (channel: string, listener: Parameters<typeof ipcMain.handle>[1]) => {
+    ipcMain.handle(channel, (event, ...args) => {
+      if (retailPreview && !readOnlyChannels.has(channel)) return { success: false, error: 'retail_preview_read_only' }
+      return listener(event, ...args)
+    })
+  }
 
   // simplified: keep product/staff/sales exports; inventory/recipes removed for POS-only build
   // ensure images folder exists under userData/product_images
@@ -120,7 +132,7 @@ app.whenReady().then(async () => {
     // initialize Firestore sync only when explicitly enabled via env var
     try {
       // Auto-enable sync for packaged installs if a bundled service account exists
-      if (!isDev && !process.env.FIREBASE_SYNC_ON_START) {
+      if (!retailPreview && !isDev && !process.env.FIREBASE_SYNC_ON_START) {
         try {
           const saCandidates = [
             path.join(process.resourcesPath || process.cwd(), 'secrets', 'service-account.json'),
@@ -138,7 +150,7 @@ app.whenReady().then(async () => {
       }
 
       const enabled = process.env.FIREBASE_SYNC_ON_START && (process.env.FIREBASE_SYNC_ON_START === '1' || String(process.env.FIREBASE_SYNC_ON_START).toLowerCase() === 'true')
-      if (enabled) {
+      if (enabled && !retailPreview) {
         initFirestoreSync()
       } else {
         console.log('[main] firestore sync not started (set FIREBASE_SYNC_ON_START=1 to enable)')
@@ -146,11 +158,12 @@ app.whenReady().then(async () => {
     } catch (e) { console.error('[main] initFirestoreSync error', e && (e as Error).message) }
   } catch (err) {
     console.error('[main] initDatabase error', err && (err as Error).message, err)
+    if (retailPreview) { dialog.showErrorBox('Flux Ops', 'Retail database could not be opened. See terminal for details.'); app.quit(); return }
   }
 
   // Automatic imports: if products.csv or sales.csv exist in userData or app folder, import into DB
   // NOTE: skip automatic imports while running in development (vite) to avoid unwanted DB changes
-  if (!isDev) {
+  if (!isDev && !retailPreview) {
     try {
       const child = require('child_process')
       // Only import inventory automatically on start
@@ -190,7 +203,7 @@ app.whenReady().then(async () => {
 
   // createWindow will be called after IPC handlers are registered
 
-  ipcMain.handle('getProducts', async () => {
+  handle('getProducts', async () => {
     const useRemote = (process.env.FIRESTORE_USE_REMOTE_PRODUCTS && (process.env.FIRESTORE_USE_REMOTE_PRODUCTS === '1' || String(process.env.FIRESTORE_USE_REMOTE_PRODUCTS).toLowerCase() === 'true')) || (process.env.FIRESTORE_READ_REALTIME && (process.env.FIRESTORE_READ_REALTIME === '1' || String(process.env.FIRESTORE_READ_REALTIME).toLowerCase() === 'true'))
     if (useRemote) {
       try {
@@ -203,7 +216,7 @@ app.whenReady().then(async () => {
     const prods = dbApi.getProducts() || []
     return prods.map(({ image_url, ...rest }: any) => rest)
   })
-  ipcMain.handle('getInventory', async () => {
+  handle('getInventory', async () => {
     try {
       const useRemote = (process.env.FIRESTORE_USE_REMOTE_INGREDIENTS && (process.env.FIRESTORE_USE_REMOTE_INGREDIENTS === '1' || String(process.env.FIRESTORE_USE_REMOTE_INGREDIENTS).toLowerCase() === 'true')) || (process.env.FIRESTORE_READ_REALTIME && (process.env.FIRESTORE_READ_REALTIME === '1' || String(process.env.FIRESTORE_READ_REALTIME).toLowerCase() === 'true'))
       if (useRemote) {
@@ -215,7 +228,7 @@ app.whenReady().then(async () => {
       return []
     }
   })
-  ipcMain.handle('readInventoryCsv', async () => {
+  handle('readInventoryCsv', async () => {
     try {
       return readInventoryCsv()
     } catch (e) {
@@ -223,11 +236,11 @@ app.whenReady().then(async () => {
       return []
     }
   })
-  ipcMain.handle('getProductImagePath', (_e, productId: number) => {
+  handle('getProductImagePath', (_e, productId: number) => {
     const p = getImagePathForProduct(userData, productId)
     return p ? `local-image://${encodeURIComponent(p)}` : null
   })
-  ipcMain.handle('sellProduct', async (_e, productId: number, qty = 1, staffId: number | null = null, tableId: number | null = null, isDelivery: boolean | number = false, metadata: any = null) => {
+  handle('sellProduct', async (_e, productId: number, qty = 1, staffId: number | null = null, tableId: number | null = null, isDelivery: boolean | number = false, metadata: any = null) => {
     const res = dbApi.sellProduct(productId, qty, staffId, tableId, isDelivery, metadata)
     if (res && res.success) {
       // sale succeeded; trigger immediate sync if configured
@@ -241,7 +254,7 @@ app.whenReady().then(async () => {
     }
     return res
   })
-  ipcMain.handle('createTicket', (_e, payload: any) => {
+  handle('createTicket', (_e, payload: any) => {
     try {
       const res = dbApi.createTicket(payload || {})
       try { triggerImmediateSync() } catch (e) { /* ignore */ }
@@ -250,7 +263,7 @@ app.whenReady().then(async () => {
       return { success: false, error: (e && (e as Error).message) || 'unknown' }
     }
   })
-  ipcMain.handle('updateTicket', (_e, ticketId: number, patch: any) => {
+  handle('updateTicket', (_e, ticketId: number, patch: any) => {
     try {
       const res = dbApi.updateTicket(ticketId, patch || {})
       try { triggerImmediateSync() } catch (e) { /* ignore */ }
@@ -259,7 +272,7 @@ app.whenReady().then(async () => {
       return { success: false, error: (e && (e as Error).message) || 'unknown' }
     }
   })
-  ipcMain.handle('adjustSaleTotal', (_e, saleId: number, newTotal: number) => {
+  handle('adjustSaleTotal', (_e, saleId: number, newTotal: number) => {
     try {
       const res = dbApi.updateSaleTotal(saleId, newTotal)
       try { triggerImmediateSync() } catch (e) { /* ignore */ }
@@ -276,7 +289,7 @@ app.whenReady().then(async () => {
       return { success: false, error: (e && (e as Error).message) || 'unknown' }
     }
   })
-  ipcMain.handle('updateSaleMetadata', (_e, saleId: number, patch: any) => {
+  handle('updateSaleMetadata', (_e, saleId: number, patch: any) => {
     try {
       const res = dbApi.updateSaleMetadata(saleId, patch || {})
       try { triggerImmediateSync() } catch (e) { /* ignore */ }
@@ -294,10 +307,10 @@ app.whenReady().then(async () => {
     }
   })
   // inventory/recipes handlers removed for POS-only build
-  ipcMain.handle('checkCombinedOrderAvailability', (_e, items: Array<{ product_id: number; qty: number }>) => dbApi.checkCombinedOrderAvailability(items))
-  ipcMain.handle('getUsers', () => dbApi.getUsers())
-  ipcMain.handle('createUser', (_e, username: string, password: string, role = 'operator') => dbApi.createUser(username, password, role))
-  ipcMain.handle('getOrders', async () => {
+  handle('checkCombinedOrderAvailability', (_e, items: Array<{ product_id: number; qty: number }>) => dbApi.checkCombinedOrderAvailability(items))
+  handle('getUsers', () => dbApi.getUsers())
+  handle('createUser', (_e, username: string, password: string, role = 'operator') => dbApi.createUser(username, password, role))
+  handle('getOrders', async () => {
     const readOnlyOrders = process.env.FIRESTORE_ORDERS_READ_ONLY && (process.env.FIRESTORE_ORDERS_READ_ONLY === '1' || String(process.env.FIRESTORE_ORDERS_READ_ONLY).toLowerCase() === 'true')
     const useRemote = readOnlyOrders || (process.env.FIRESTORE_USE_REMOTE_SALES && (process.env.FIRESTORE_USE_REMOTE_SALES === '1' || String(process.env.FIRESTORE_USE_REMOTE_SALES).toLowerCase() === 'true')) || (process.env.FIRESTORE_READ_REALTIME && (process.env.FIRESTORE_READ_REALTIME === '1' || String(process.env.FIRESTORE_READ_REALTIME).toLowerCase() === 'true'))
     if (useRemote) {
@@ -341,7 +354,7 @@ app.whenReady().then(async () => {
     }
     return dbApi.getOrders()
   })
-  ipcMain.handle('getCancelledOrdersCount', async (_e, targetIso: string) => {
+  handle('getCancelledOrdersCount', async (_e, targetIso: string) => {
     const useRemote = (process.env.FIRESTORE_USE_REMOTE_SALES && (process.env.FIRESTORE_USE_REMOTE_SALES === '1' || String(process.env.FIRESTORE_USE_REMOTE_SALES).toLowerCase() === 'true')) || (process.env.FIRESTORE_READ_REALTIME && (process.env.FIRESTORE_READ_REALTIME === '1' || String(process.env.FIRESTORE_READ_REALTIME).toLowerCase() === 'true'))
     if (useRemote) {
       try {
@@ -353,7 +366,7 @@ app.whenReady().then(async () => {
     }
     return countCancelledOrdersForDay(dbApi.getOrders() || [], targetIso)
   })
-  ipcMain.handle('createOrder', (_e, payload: any) => {
+  handle('createOrder', (_e, payload: any) => {
     try {
       const order = dbApi.createOrder(payload || {})
       try { triggerImmediateSync() } catch (e) { /* ignore */ }
@@ -362,7 +375,7 @@ app.whenReady().then(async () => {
       return { success: false, error: (e && (e as Error).message) || 'unknown' }
     }
   })
-  ipcMain.handle('updateOrder', (_e, orderId: number, patch: any) => {
+  handle('updateOrder', (_e, orderId: number, patch: any) => {
     try {
       const res = dbApi.updateOrder(orderId, patch || {})
       try { triggerImmediateSync() } catch (e) { /* ignore */ }
@@ -371,7 +384,7 @@ app.whenReady().then(async () => {
       return { success: false, error: (e && (e as Error).message) || 'unknown' }
     }
   })
-  ipcMain.handle('deleteOrder', (_e, orderId: number) => {
+  handle('deleteOrder', (_e, orderId: number) => {
     try {
       const res = dbApi.deleteOrder(orderId)
       try { triggerImmediateSync() } catch (e) { /* ignore */ }
@@ -380,7 +393,7 @@ app.whenReady().then(async () => {
       return { success: false, error: (e && (e as Error).message) || 'unknown' }
     }
   })
-  ipcMain.handle('login', (_e, username: string, password: string) => {
+  handle('login', (_e, username: string, password: string) => {
     try {
       const u = dbApi.authenticateUser(username, password)
       if (!u) return { success: false }
@@ -389,9 +402,9 @@ app.whenReady().then(async () => {
       return { success: false }
     }
   })
-  ipcMain.handle('getReports', () => dbApi.getReports())
-  ipcMain.handle('getStaff', () => dbApi.getStaff())
-  ipcMain.handle('getAllSales', async () => {
+  handle('getReports', () => dbApi.getReports())
+  handle('getStaff', () => dbApi.getStaff())
+  handle('getAllSales', async () => {
     const useRemote = (process.env.FIRESTORE_USE_REMOTE_SALES && (process.env.FIRESTORE_USE_REMOTE_SALES === '1' || String(process.env.FIRESTORE_USE_REMOTE_SALES).toLowerCase() === 'true')) || (process.env.FIRESTORE_READ_REALTIME && (process.env.FIRESTORE_READ_REALTIME === '1' || String(process.env.FIRESTORE_READ_REALTIME).toLowerCase() === 'true'))
     if (useRemote) {
       try {
@@ -404,7 +417,8 @@ app.whenReady().then(async () => {
     return dbApi.getAllSales()
   })
   // read sales.csv from userData (preferred) or repo and return parsed rows
-  ipcMain.handle('readSalesCsv', () => {
+  handle('readSalesCsv', () => {
+    if (retailPreview) return []
     try {
       const userSales = path.join(userData, 'sales.csv')
       const repoSales = path.join(process.cwd(), 'sales.csv')
@@ -446,7 +460,7 @@ app.whenReady().then(async () => {
       return []
     }
   })
-  ipcMain.handle('createProduct', async (_e, nombre: string, precio: number) => {
+  handle('createProduct', async (_e, nombre: string, precio: number) => {
     const res = dbApi.createProduct(nombre, precio)
     try { triggerImmediateSync() } catch (e) { }
     try {
@@ -456,7 +470,7 @@ app.whenReady().then(async () => {
     } catch (e) { /* ignore */ }
     return res
   })
-  ipcMain.handle('updateProduct', async (_e, id: number, nombre: string, precio: number) => {
+  handle('updateProduct', async (_e, id: number, nombre: string, precio: number) => {
     const res = dbApi.updateProduct(id, nombre, precio)
     try { triggerImmediateSync() } catch (e) { }
     try {
@@ -466,7 +480,7 @@ app.whenReady().then(async () => {
     } catch (e) { /* ignore */ }
     return res
   })
-  ipcMain.handle('deleteProduct', async (_e, id: number) => {
+  handle('deleteProduct', async (_e, id: number) => {
     const res = dbApi.deleteProduct(id)
     try { triggerImmediateSync() } catch (e) { }
     try {
@@ -476,7 +490,7 @@ app.whenReady().then(async () => {
     } catch (e) { /* ignore */ }
     return res
   })
-  ipcMain.handle('exportProducts', () => {
+  handle('exportProducts', () => {
     try {
       const prods = dbApi.getProducts() || []
       const header = ['id','nombre','precio','image_url'].join(',')
@@ -496,7 +510,7 @@ app.whenReady().then(async () => {
       return { success: false, error: (e && (e as Error).message) || 'unknown' }
     }
   })
-  ipcMain.handle('exportInventory', () => {
+  handle('exportInventory', () => {
     try {
       const inv = dbApi.getInventory() || []
       const header = ['id','nombre','unidad','stock_actual','stock_minimo'].join(',')
@@ -518,7 +532,7 @@ app.whenReady().then(async () => {
   })
 
 
-  ipcMain.handle('saveReportPdf', async (_e, html: string, filenameHint?: string) => {
+  handle('saveReportPdf', async (_e, html: string, filenameHint?: string) => {
     try {
       // create a hidden window to render the provided HTML
       const win = new BrowserWindow({ show: false, webPreferences: { offscreen: false } })
@@ -540,7 +554,7 @@ app.whenReady().then(async () => {
       return { success: false, error: (err && (err as Error).message) || 'unknown' }
     }
   })
-  ipcMain.handle('printReport', async (_e, html: string) => {
+  handle('printReport', async (_e, html: string) => {
     let win: BrowserWindow | null = null
     try {
       // create a temporary visible window to render the report and open print dialog
@@ -571,7 +585,7 @@ app.whenReady().then(async () => {
     }
   })
 
-  ipcMain.handle('exportStaff', () => {
+  handle('exportStaff', () => {
     try {
       const staff = dbApi.getStaff() || []
       const escape = (v: any) => {
@@ -592,7 +606,7 @@ app.whenReady().then(async () => {
     }
   })
 
-  ipcMain.handle('exportSales', () => {
+  handle('exportSales', () => {
     try {
       const rows = dbApi.getAllSales() || []
       const escape = (v: any) => {
@@ -614,14 +628,14 @@ app.whenReady().then(async () => {
   })
 
   // Tables (seating) IPC handlers
-  ipcMain.handle('getTables', () => dbApi.getTables())
-  ipcMain.handle('createTable', (_e, clave: string, nombre: string, seats: number) => dbApi.createTable(clave, nombre, seats))
-  ipcMain.handle('assignTable', (_e, tableId: number, saleId: number) => dbApi.assignTable(tableId, saleId))
-  ipcMain.handle('releaseTable', (_e, tableId: number) => dbApi.releaseTable(tableId))
-  ipcMain.handle('updateTable', (_e, id: number, patch: any) => dbApi.updateTable(id, patch))
+  handle('getTables', () => dbApi.getTables())
+  handle('createTable', (_e, clave: string, nombre: string, seats: number) => dbApi.createTable(clave, nombre, seats))
+  handle('assignTable', (_e, tableId: number, saleId: number) => dbApi.assignTable(tableId, saleId))
+  handle('releaseTable', (_e, tableId: number) => dbApi.releaseTable(tableId))
+  handle('updateTable', (_e, id: number, patch: any) => dbApi.updateTable(id, patch))
 
   // run all imports by reading CSV files from userData (if present)
-  ipcMain.handle('runAllImports', async () => {
+  handle('runAllImports', async () => {
     const results: Record<string, any> = {}
     try {
       const files = [
@@ -700,7 +714,7 @@ app.whenReady().then(async () => {
   })
 
   // Import tables CSV only (quick handler used by Tables UI)
-  ipcMain.handle('importTablesFromCsv', async () => {
+  handle('importTablesFromCsv', async () => {
     try {
       const userTables = path.join(userData, 'tables.csv')
       const repoTables = path.join(process.cwd(), 'tables.csv')
@@ -758,7 +772,7 @@ app.whenReady().then(async () => {
 
   // end tables/imports handlers
 
-  ipcMain.handle('importProducts', async (_e, csvText: string) => {
+  handle('importProducts', async (_e, csvText: string) => {
     try {
       return importProductsFromText(csvText)
     } catch (e) {
@@ -768,7 +782,7 @@ app.whenReady().then(async () => {
   })
 
   // Import inventory from CSV text (used by renderer file upload)
-  ipcMain.handle('importInventory', async (_e, csvText: string) => {
+  handle('importInventory', async (_e, csvText: string) => {
     try {
       if (!csvText || typeof csvText !== 'string') return { success: false, error: 'no csv' }
       const lines = csvText.replace(/\r/g, '').split('\n').map((l: string) => l.trim()).filter((l: string) => l.length)
@@ -818,7 +832,7 @@ app.whenReady().then(async () => {
   })
 
   // ingredient CRUD from renderer
-  ipcMain.handle('createIngredient', async (_e, nombre: string, unidad: string, stock_actual: number, stock_minimo: number) => {
+  handle('createIngredient', async (_e, nombre: string, unidad: string, stock_actual: number, stock_minimo: number) => {
     try {
       const created = dbApi.createIngredient(nombre || 'Unnamed', unidad || '', Number(stock_actual || 0), Number(stock_minimo || 0))
       try { triggerImmediateSync() } catch (e) { /* ignore */ }
@@ -827,7 +841,7 @@ app.whenReady().then(async () => {
     } catch (e: any) { console.error('[main] createIngredient error', e && e.message); return { success: false, error: e && e.message } }
   })
 
-  ipcMain.handle('updateIngredient', async (_e, id: number, nombre: string, unidad: string, stock_actual: number, stock_minimo: number) => {
+  handle('updateIngredient', async (_e, id: number, nombre: string, unidad: string, stock_actual: number, stock_minimo: number) => {
     try {
       const updated = dbApi.updateIngredient(id, nombre || '', unidad || '', Number(stock_actual || 0), Number(stock_minimo || 0))
       try { triggerImmediateSync() } catch (e) { /* ignore */ }
@@ -836,7 +850,7 @@ app.whenReady().then(async () => {
     } catch (e: any) { console.error('[main] updateIngredient error', e && e.message); return { success: false, error: e && e.message } }
   })
 
-  ipcMain.handle('deleteIngredient', async (_e, id: number) => {
+  handle('deleteIngredient', async (_e, id: number) => {
     try {
       const res = dbApi.deleteIngredient(id)
       try { triggerImmediateSync() } catch (e) { /* ignore */ }
@@ -846,15 +860,15 @@ app.whenReady().then(async () => {
   })
 
   // lightweight history handlers: store in localStorage-like file or return empty (renderer has fallback)
-  ipcMain.handle('getIngredientHistory', async (_e, id: number) => {
+  handle('getIngredientHistory', async (_e, id: number) => {
     try { return [] } catch (e) { return [] }
   })
 
-  ipcMain.handle('recordIngredientChange', async (_e, id: number, entry: any) => {
+  handle('recordIngredientChange', async (_e, id: number, entry: any) => {
     try { return { success: false, error: 'not_implemented' } } catch (e) { return { success: false, error: 'failed' } }
   })
 
-  ipcMain.handle('importSales', async (_e, csvText: string) => {
+  handle('importSales', async (_e, csvText: string) => {
     try {
       return importSalesFromText(csvText)
     } catch (e) {

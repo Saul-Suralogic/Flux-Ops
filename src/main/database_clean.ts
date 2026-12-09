@@ -1,3 +1,4 @@
+import { resolveRetailDatabase, validateRetailConnection } from './retail_connection'
 import { createSqliteStore } from './sqlite_store'
 import { migrateRetailSchema } from './retail_schema'
 import path from 'path'
@@ -248,7 +249,8 @@ const rewriteSalesCsvFromDb = () => {
 
 export const initDatabase = async (userDataPath: string) => {
   const fs = require('fs')
-  const file = path.join(userDataPath, 'cafeteria.db')
+  const preview = process.env.FLUX_RETAIL_PREVIEW === '1'
+  const file = preview ? resolveRetailDatabase(userDataPath) : path.join(userDataPath, 'cafeteria.db')
 
   try {
     // Load sql.js (WASM)
@@ -262,6 +264,7 @@ export const initDatabase = async (userDataPath: string) => {
     const u8 = fileExists ? new Uint8Array(fs.readFileSync(file)) : undefined
     const sqlDb = u8 ? new SQL.Database(u8) : new SQL.Database()
 
+    if (preview) validateRetailConnection(sqlDb)
     const store = createSqliteStore(SQL, sqlDb, file)
     const persist = store.persist
     db = store.db
@@ -434,7 +437,7 @@ export const initDatabase = async (userDataPath: string) => {
         }
       }
       // rewrite CSV to reflect normalized DB (skip when running in CSV-only read mode)
-      if (!SALES_IMPORT_ONLY) {
+      if (!SALES_IMPORT_ONLY && !preview) {
         try {
           rewriteSalesCsvFromDb()
         } catch (e) { /* ignore */ }
@@ -544,6 +547,7 @@ export const initDatabase = async (userDataPath: string) => {
   } catch (err) {
     console.error('[main][db] sql.js init failed', err && (err as Error).message)
     db = makeNoopDb()
+    if (preview) throw err
     return
   }
 }

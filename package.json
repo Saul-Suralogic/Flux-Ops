@@ -15,7 +15,8 @@
     "dev:firestore.inv": "cross-env SALES_IMPORT_ONLY=0 FIRESTORE_READ_REALTIME=1 FIRESTORE_REALTIME_ORDERS_ONLY=1 FIRESTORE_ORDERS_READ_ONLY=1 FIRESTORE_USE_REMOTE_PRODUCTS=1 FIRESTORE_USE_REMOTE_INGREDIENTS=1 FIRESTORE_USE_REMOTE_SALES=1 FIREBASE_BUSINESS_ID=default-business GOOGLE_APPLICATION_CREDENTIALS=./secrets/service-account.json concurrently \"npm:dev:renderer\" \"npm:dev:main\" \"wait-on http://localhost:5173 && electron .\"",
     "build": "npm run build:renderer && npm run build:main",
     "pack": "electron-builder --dir",
-    "dist": "electron-builder"
+    "dist": "electron-builder",
+    "dev:retail": "cross-env FLUX_RETAIL_PREVIEW=1 SALES_IMPORT_ONLY=0 VITE_FIREBASE_USE_WEBSDK=0 concurrently \"npm:dev:renderer\" \"npm:dev:main\" \"wait-on http://localhost:5173 && electron .\""
   },
   "dependencies": {
     "@chakra-ui/react": "^2.7.0",

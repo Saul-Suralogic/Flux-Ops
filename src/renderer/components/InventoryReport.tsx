@@ -19,7 +19,7 @@ function KpiCard({ label, sublabel, value, icon, iconBg, highlight }: {
   return (
     <div style={{ padding: '14px', borderRadius: 14, background: '#fff', boxShadow: '0 6px 20px rgba(16,24,32,0.04)', border: '1px solid #f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div style={{ width: 48, height: 48, borderRadius: 12, background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>{icon}</div>
+        <div style={{ width: 48, height: 48, flexShrink: 0, borderRadius: 12, background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>{icon}</div>
         <div>
           <div style={{ fontSize: 12, color: '#6b7280', fontWeight: 700 }}>{label}</div>
           <div style={{ fontSize: 11, color: '#98a2b3', marginTop: 4 }}>{sublabel}</div>
@@ -307,14 +307,23 @@ export default function InventoryReport() {
         <div style={{ padding: 32, color: '#6b7280', textAlign: 'center' }}>Cargando inventario...</div>
       ) : (
         <>
-          {/* ── KPI cards ── */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 18 }}>
+          {/* KPI cards */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 14, marginBottom: 18 }}>
             <KpiCard label="Productos" sublabel={`${totalSKUs} variantes`} value={uniqueProducts} icon="📦" iconBg="#fff3e8" />
-            {retail && <KpiCard label="Sin configurar" sublabel={unconfigured.map(x => x.nombre).join(', ')} value={unconfigured.length} icon="⚠️" iconBg="#fff3e8" />}
-            <KpiCard label="Stock Total" sublabel="Unidades en inventario" value={totalUnits} icon="📬" iconBg="#eff6ff" />
-            <KpiCard label="Stock Mínimo Total" sublabel="Unidades mínimas requeridas" value={totalMin} icon="🛡️" iconBg="#f3f0ff" />
-            <KpiCard label="Variantes Bajo Mínimo" sublabel="Requieren reposición" value={belowMin.length} icon="⚠️" iconBg={belowMin.length > 0 ? '#fff1f2' : '#f0fdf4'} highlight={belowMin.length > 0} />
+            <KpiCard label="Stock total" sublabel="Unidades disponibles" value={totalUnits} icon="📬" iconBg="#eff6ff" />
+            <KpiCard label="Stock mínimo" sublabel="Unidades requeridas" value={totalMin} icon="🛡️" iconBg="#f3f0ff" />
+            <KpiCard label="Bajo mínimo" sublabel="Variantes por reponer" value={belowMin.length} icon="⚠️" iconBg="#fff1f2" highlight={belowMin.length > 0} />
+            {retail && <KpiCard label="Sin configurar" sublabel="Productos pendientes" value={unconfigured.length} icon="⚠️" iconBg="#fff3e8" highlight={unconfigured.length > 0} />}
+            {retail && <KpiCard label="Configurados" sublabel="Productos con inventario" value={catalog.length - unconfigured.length} icon="✓" iconBg="#f0fdf4" />}
           </div>
+          {retail && unconfigured.length > 0 && (
+            <details style={{ background: '#fff', borderRadius: 14, padding: '16px 20px', marginBottom: 18, border: '1px solid #f3f4f6' }}>
+              <summary style={{ cursor: 'pointer', fontWeight: 700, color: '#92400e' }}>Ver los {unconfigured.length} productos sin configurar</summary>
+              <ul style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8, paddingLeft: 22, marginBottom: 0 }}>
+                {unconfigured.map(p => <li key={p.id}>{p.nombre}</li>)}
+              </ul>
+            </details>
+          )}
 
           {/* ── Charts row ── */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 18 }}>

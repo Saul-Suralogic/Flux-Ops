@@ -7,8 +7,7 @@ import Orders from './components/Orders'
 import OrderPanel from './components/OrderPanel'
 import Login from './components/Login'
 import Inventory from './components/Inventory'
-import Recipes from './components/Recipes'
-import Tables from './components/TableMap'
+import Suppliers from './components/Suppliers'
 import InventoryReport from './components/InventoryReport'
 
 const TABS = ['Punto de Venta', 'Proveedores', 'Inventario', 'Corte', 'Reportes'] as const
@@ -1516,7 +1515,7 @@ export default function App() {
                 </div>
               </div>
             )}
-          {tab === 'Proveedores' && <Tables selectable={true} onSelect={(t:any)=>setSelectedTable(t ?? null)} selectedId={selectedTable ? selectedTable.id : null} />}
+          {tab === 'Proveedores' && <Suppliers selectable={true} onSelect={(t:any)=>setSelectedTable(t ?? null)} selectedId={selectedTable ? selectedTable.id : null} />}
           {tab === 'Inventario' && <Inventory />}
           {tab === 'Reporte Inventario' && <InventoryReport />}
           {tab === 'Corte' && <Corte allSales={allSales} salesLoaded={salesLoaded} ordersChangedAt={ordersChangedAt} />}

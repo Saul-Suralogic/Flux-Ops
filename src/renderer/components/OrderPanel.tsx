@@ -91,7 +91,6 @@ export default function OrderPanel({
         ))}
       </div>
 
-      {/* Recipe modal removed in POS-only build */}
 
       <div className="order-footer">
         <div className="order-total">Total: <strong>${total.toFixed(2)}</strong></div>

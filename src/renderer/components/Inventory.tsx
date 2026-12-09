@@ -140,7 +140,7 @@ export default function Inventory() {
     setMinStock(0)
     setShowAddForm(false)
     load()
-    showToast('Ingrediente guardado', 'success')
+    showToast('Artículo guardado', 'success')
   }
 
   const focusAddIngredient = () => {
@@ -161,7 +161,7 @@ export default function Inventory() {
   }
 
   const remove = async (id: number) => {
-    if (!confirm('Eliminar ingrediente?')) return
+    if (!confirm('¿Eliminar artículo?')) return
     await (window as any).api.deleteIngredient(id)
     load()
   }
@@ -287,7 +287,7 @@ export default function Inventory() {
       {items.some(i => typeof i.stock_actual === 'number' && i.stock_actual < (i.stock_minimo || 0)) && (
         <div className="low-stock-banner">
           <strong>Atención:</strong>
-          Hay artículos con stock por debajo del mínimo. Revisa los ingredientes en rojo.
+          Hay artículos con stock por debajo del mínimo. Revisa los artículos en rojo.
         </div>
       )}
       <div className="inventory-panel">

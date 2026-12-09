@@ -1118,17 +1118,17 @@ export default function App() {
     return (
       <div className="modal-backdrop">
         <div className="modal">
-          <div className="modal-header"><strong>Ingredientes faltantes</strong><button className="close-btn" onClick={() => setShowMissingModal(false)}>✕</button></div>
+          <div className="modal-header"><strong>Artículos faltantes</strong><button className="close-btn" onClick={() => setShowMissingModal(false)}>✕</button></div>
           <div className="modal-body">
             {list.length === 0 ? (
-              <div>No hay ingredientes faltantes.</div>
+              <div>No hay artículos faltantes.</div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {list.map((it: any, idx: number) => (
                   <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: 8, borderRadius: 8, background: 'var(--surface)' }}>
                     <div>
-                      <div style={{ fontWeight: 700 }}>{it.nombre || `Ingrediente #${it.ingredient_id}`}</div>
-                      <div style={{ fontSize: 13, color: '#666' }}>{it.missing ? 'Ingrediente no encontrado' : `${it.stock_actual} ${it.unidad} en stock`}</div>
+                      <div style={{ fontWeight: 700 }}>{it.nombre || `Artículo #${it.ingredient_id}`}</div>
+                      <div style={{ fontSize: 13, color: '#666' }}>{it.missing ? 'Artículo no encontrado' : `${it.stock_actual} ${it.unidad} en stock`}</div>
                     </div>
                     <div style={{ textAlign: 'right' }}>
                       <div style={{ fontWeight: 700 }}>Necesario</div>

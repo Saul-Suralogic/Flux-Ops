@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
+import RetailCatalog from './RetailCatalog'
 
 type Ingredient = {
   id: number
@@ -11,6 +12,13 @@ type Ingredient = {
 }
 
 export default function Inventory() {
+  const [retail, setRetail] = useState<boolean | null>(null)
+  useEffect(() => { (window as any).api.invoke('getRetailMode').then((v: any) => setRetail(v === true)).catch(() => setRetail(false)) }, [])
+  if (retail === null) return <div>Cargando inventario...</div>
+  return retail ? <RetailCatalog /> : <LegacyInventory />
+}
+
+function LegacyInventory() {
   const [items, setItems] = useState<Ingredient[]>([])
   const [search, setSearch] = useState('')
   const [name, setName] = useState('')

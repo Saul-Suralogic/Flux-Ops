@@ -1,3 +1,4 @@
+import { saveRetailProduct, saveRetailVariant } from './retail_catalog'
 import { retailInventorySql, retailProductsSql } from './retail_queries'
 import { resolveRetailDatabase, validateRetailConnection } from './retail_connection'
 import { createSqliteStore } from './sqlite_store'
@@ -554,6 +555,8 @@ export const initDatabase = async (userDataPath: string) => {
 }
 
 export const dbApi = {
+  saveRetailProduct: (input: any) => saveRetailProduct(db, input),
+  saveRetailVariant: (input: any) => saveRetailVariant(db, input),
   getProducts: () => {
     if (process.env.FLUX_RETAIL_PREVIEW === '1') return db.prepare(retailProductsSql).all()
     if (SALES_IMPORT_ONLY) return readProductsCsv()

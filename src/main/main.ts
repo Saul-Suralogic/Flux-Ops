@@ -104,10 +104,13 @@ app.whenReady().then(async () => {
     for (const key of Object.keys(process.env)) if (key.startsWith('FIRESTORE_') || key === 'FIREBASE_SYNC_ON_START') process.env[key] = '0'
     console.log('[main] retail preview: flux-ops.db; legacy imports and Firestore disabled')
   }
+  let retailAdmin = false
+  const retailWriteChannels = new Set(['saveRetailProduct','saveRetailVariant'])
   const readOnlyChannels = new Set(['getProducts','getInventory','getRetailMode','readInventoryCsv','getProductImagePath','getUsers','getOrders','getCancelledOrdersCount','login','getReports','getStaff','getAllSales','readSalesCsv','getTables','getIngredientHistory','checkCombinedOrderAvailability'])
   const handle = (channel: string, listener: Parameters<typeof ipcMain.handle>[1]) => {
     ipcMain.handle(channel, (event, ...args) => {
-      if (retailPreview && !readOnlyChannels.has(channel)) return { success: false, error: 'retail_preview_read_only' }
+      if (retailWriteChannels.has(channel) && (!retailPreview || !retailAdmin)) return { success: false, error: 'Se requiere administrador comercial' }
+      if (retailPreview && !readOnlyChannels.has(channel) && !retailWriteChannels.has(channel)) return { success: false, error: 'retail_preview_read_only' }
       return listener(event, ...args)
     })
   }
@@ -210,6 +213,17 @@ app.whenReady().then(async () => {
   // createWindow will be called after IPC handlers are registered
 
   handle('getRetailMode', () => retailPreview)
+  for (const channel of ['saveRetailProduct','saveRetailVariant'] as const) {
+    handle(channel, (_e, input: any) => {
+      try {
+        const result = dbApi[channel](input)
+        for (const w of BrowserWindow.getAllWindows()) {
+          try { w.webContents.send('products-updated'); w.webContents.send('ingredients-updated') } catch (_) {}
+        }
+        return {success:true,...result}
+      } catch (error) { return {success:false,error:(error as Error).message} }
+    })
+  }
   handle('getProducts', async () => {
     const useRemote = (process.env.FIRESTORE_USE_REMOTE_PRODUCTS && (process.env.FIRESTORE_USE_REMOTE_PRODUCTS === '1' || String(process.env.FIRESTORE_USE_REMOTE_PRODUCTS).toLowerCase() === 'true')) || (process.env.FIRESTORE_READ_REALTIME && (process.env.FIRESTORE_READ_REALTIME === '1' || String(process.env.FIRESTORE_READ_REALTIME).toLowerCase() === 'true'))
     if (useRemote) {
@@ -402,7 +416,9 @@ app.whenReady().then(async () => {
   })
   handle('login', (_e, username: string, password: string) => {
     try {
+      retailAdmin = false
       const u = dbApi.authenticateUser(username, password)
+      retailAdmin = u?.role === 'admin'
       if (!u) return { success: false }
       return { success: true, user: u }
     } catch (e) {

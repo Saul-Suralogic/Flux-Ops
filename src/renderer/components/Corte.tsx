@@ -355,78 +355,83 @@ export default function Corte({ allSales = [], salesLoaded = false, ordersChange
 
         {salesLoaded && summary && (
           <>
-            <div style={{display:'flex',gap:12,flexWrap:'wrap',marginTop:24,marginBottom:18}}>{[['Efectivo neto',summary.cash],['Tarjeta',summary.card],['Sin desglose verificado',summary.unknown]].map(([label,value])=><div key={label} className="panel" style={{padding:'16px',minHeight:80,flex:1,textAlign:'center',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:6}}><div className="small-muted">{label}</div><strong>{fmt.format(Number(value))}</strong></div>)}</div>
+            <div className="corte-payments" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:14,marginTop:24,marginBottom:18}}>
+              {([{label:'Efectivo neto',value:summary.cash,color:'#15803d',bg:'#dcfce7',path:'M3 6h18v12H3z M12 9v6 M6 12h1 M17 12h1'},{label:'Tarjeta',value:summary.card,color:'#2563eb',bg:'#dbeafe',path:'M3 5h18v14H3z M3 10h18 M6 15h4'},{label:'Sin desglose verificado',value:summary.unknown,color:summary.unknown?'#b45309':'#15803d',bg:summary.unknown?'#fef3c7':'#dcfce7',path:summary.unknown?'M12 3l9 17H3z M12 9v4 M12 16v1':'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20 M7 12l3 3 7-7'}]).map(k=><div key={k.label} className="panel" style={{padding:'18px 16px',minHeight:84,display:'flex',alignItems:'center',gap:14,boxSizing:'border-box'}}>
+                <span style={{width:42,height:42,borderRadius:'50%',background:k.bg,color:k.color,display:'grid',placeItems:'center',flexShrink:0}}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={k.path}/></svg></span>
+                <div style={{minWidth:0,display:'flex',flexDirection:'column',gap:7}}><span className="small-muted" style={{fontSize:12}}>{k.label}</span><strong style={{fontSize:22,lineHeight:1.2,fontVariantNumeric:'tabular-nums',overflowWrap:'anywhere'}}>{fmt.format(Number(k.value))}</strong></div>
+              </div>)}
+            </div>
             <div className="summary-cards" style={{display:'grid',gap:10,marginBottom:4,gridTemplateColumns:'repeat(auto-fit, minmax(112px, 1fr))'}}>
-              <div className="panel" style={{padding:4,textAlign:'center'}}>
+              <div className="panel" style={{padding:'12px 6px',minHeight:100,textAlign:'center',display:'flex',alignItems:'center',justifyContent:'center'}}>
                 <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:4}}>
-                  <div style={{width:28,height:28,display:'flex',alignItems:'center',justifyContent:'center',background:'rgba(34,197,94,0.08)',borderRadius:6,marginBottom:0}}>
+                  <div style={{width:28,height:28,display:'flex',alignItems:'center',justifyContent:'center',background:'rgba(34,197,94,0.08)',borderRadius:'50%',marginBottom:4}}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <rect x="2" y="7" width="20" height="10" rx="2" stroke="#16A34A" strokeWidth="1.2" fill="#ECFDF5"/>
                       <path d="M8 12c0-1.105.895-2 2-2s2 .895 2 2-.895 2-2 2-2-.895-2-2z" fill="#16A34A"/>
                       <path d="M14 10v-2" stroke="#16A34A" strokeWidth="1.2" strokeLinecap="round"/>
                     </svg>
                   </div>
-                  <div style={{fontSize:14,fontWeight:700,lineHeight:1.1}}>{fmt.format(summary.total || 0)}</div>
+                  <div style={{fontSize:18,fontWeight:700,lineHeight:1.2}}>{fmt.format(summary.total || 0)}</div>
                   <div className="small-muted" style={{fontSize:11}}>Ventas totales</div>
                 </div>
               </div>
 
-              <div className="panel" style={{padding:4,textAlign:'center'}}>
+              <div className="panel" style={{padding:'12px 6px',minHeight:100,textAlign:'center',display:'flex',alignItems:'center',justifyContent:'center'}}>
                 <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:4}}>
-                  <div style={{width:28,height:28,display:'flex',alignItems:'center',justifyContent:'center',background:'rgba(59,130,246,0.06)',borderRadius:6,marginBottom:0}}>
+                  <div style={{width:28,height:28,display:'flex',alignItems:'center',justifyContent:'center',background:'rgba(59,130,246,0.06)',borderRadius:'50%',marginBottom:4}}>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <path d="M3 7h18v10H3z" stroke="#2563EB" strokeWidth="1.2" fill="#EFF6FF"/>
                       <path d="M7 11h6" stroke="#2563EB" strokeWidth="1.6" strokeLinecap="round"/>
                     </svg>
                   </div>
-                  <div style={{fontSize:14,fontWeight:700,lineHeight:1.1}}>{summary.count}</div>
+                  <div style={{fontSize:18,fontWeight:700,lineHeight:1.2}}>{summary.count}</div>
                   <div className="small-muted" style={{fontSize:11}}>Tickets</div>
                 </div>
               </div>
 
-              <div className="panel" style={{padding:4,textAlign:'center'}}>
+              <div className="panel" style={{padding:'12px 6px',minHeight:100,textAlign:'center',display:'flex',alignItems:'center',justifyContent:'center'}}>
                 <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:4}}>
-                  <div style={{width:28,height:28,display:'flex',alignItems:'center',justifyContent:'center',background:'rgba(234,179,8,0.06)',borderRadius:6,marginBottom:0}}>
+                  <div style={{width:28,height:28,display:'flex',alignItems:'center',justifyContent:'center',background:'rgba(234,179,8,0.06)',borderRadius:'50%',marginBottom:4}}>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <path d="M4 7h16v10H4z" stroke="#B45309" strokeWidth="1.2" fill="#FFFBEB"/>
                       <path d="M8 12h8" stroke="#B45309" strokeWidth="1.6" strokeLinecap="round"/>
                     </svg>
                   </div>
-                  <div style={{fontSize:14,fontWeight:700,lineHeight:1.1}}>{summary.products.length}</div>
+                  <div style={{fontSize:18,fontWeight:700,lineHeight:1.2}}>{summary.products.length}</div>
                   <div className="small-muted" style={{fontSize:11}}>Productos vendidos</div>
                 </div>
               </div>
 
-              <div className="panel" style={{padding:4,textAlign:'center'}}>
+              <div className="panel" style={{padding:'12px 6px',minHeight:100,textAlign:'center',display:'flex',alignItems:'center',justifyContent:'center'}}>
                 <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:4}}>
-                  <div style={{width:28,height:28,display:'flex',alignItems:'center',justifyContent:'center',background:'rgba(244,114,182,0.08)',borderRadius:6,marginBottom:0}}>
+                  <div style={{width:28,height:28,display:'flex',alignItems:'center',justifyContent:'center',background:'rgba(244,114,182,0.08)',borderRadius:'50%',marginBottom:4}}>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <path d="M12 4l7 4v8l-7 4-7-4V8l7-4z" stroke="#DB2777" strokeWidth="1.2" fill="#FDF2F8"/>
                       <path d="M9 12h6" stroke="#DB2777" strokeWidth="1.6" strokeLinecap="round"/>
                     </svg>
                   </div>
-                  <div style={{fontSize:14,fontWeight:700,lineHeight:1.1}}>{summary.discountedProducts || 0}</div>
+                  <div style={{fontSize:18,fontWeight:700,lineHeight:1.2}}>{summary.discountedProducts || 0}</div>
                   <div className="small-muted" style={{fontSize:11}}>Productos con descuento</div>
                 </div>
               </div>
 
-              <div className="panel" style={{padding:4,textAlign:'center'}}>
+              <div className="panel" style={{padding:'12px 6px',minHeight:100,textAlign:'center',display:'flex',alignItems:'center',justifyContent:'center'}}>
                 <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:4}}>
-                  <div style={{width:28,height:28,display:'flex',alignItems:'center',justifyContent:'center',background:'rgba(14,165,233,0.08)',borderRadius:6,marginBottom:0}}>
+                  <div style={{width:28,height:28,display:'flex',alignItems:'center',justifyContent:'center',background:'rgba(14,165,233,0.08)',borderRadius:'50%',marginBottom:4}}>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <path d="M6 7h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" stroke="#0284C7" strokeWidth="1.2" fill="#F0F9FF"/>
                       <path d="M8 11h8" stroke="#0284C7" strokeWidth="1.6" strokeLinecap="round"/>
                       <path d="M8 14h5" stroke="#0284C7" strokeWidth="1.6" strokeLinecap="round"/>
                     </svg>
                   </div>
-                  <div style={{fontSize:14,fontWeight:700,lineHeight:1.1}}>{summary.lowStockCount || 0}</div>
+                  <div style={{fontSize:18,fontWeight:700,lineHeight:1.2}}>{summary.lowStockCount || 0}</div>
                   <div className="small-muted" style={{fontSize:11}}>Productos por agotarse</div>
                 </div>
               </div>
 
-              <div className="panel" style={{padding:4,textAlign:'center'}}>
+              <div className="panel" style={{padding:'12px 6px',minHeight:100,textAlign:'center',display:'flex',alignItems:'center',justifyContent:'center'}}>
                 <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:4}}>
-                  <div style={{width:28,height:28,display:'flex',alignItems:'center',justifyContent:'center',background:'rgba(239,68,68,0.10)',borderRadius:6,marginBottom:0}}>
+                  <div style={{width:28,height:28,display:'flex',alignItems:'center',justifyContent:'center',background:'rgba(239,68,68,0.10)',borderRadius:'50%',marginBottom:4}}>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="8" stroke="#DC2626" strokeWidth="1.4" fill="#FEF2F2"/>
                       <path d="M12 6v6" stroke="#DC2626" strokeWidth="1.8" strokeLinecap="round"/>
@@ -435,11 +440,11 @@ export default function Corte({ allSales = [], salesLoaded = false, ordersChange
                   </div>
                   {(() => {
                     const g = Number(summary.growthPercent ?? NaN)
-                    if (!Number.isFinite(g)) return <div style={{fontSize:14,fontWeight:700,lineHeight:1.1}}>—</div>
+                    if (!Number.isFinite(g)) return <div style={{fontSize:18,fontWeight:700,lineHeight:1.2}}>—</div>
                     const up = g >= 0
                     const color = up ? '#16A34A' : '#DC2626'
                     const symbol = up ? '▲' : '▼'
-                    return <div style={{fontSize:14,fontWeight:700,lineHeight:1.1,color}}>{symbol} {Math.abs(g).toFixed(1)}%</div>
+                    return <div style={{fontSize:18,fontWeight:700,lineHeight:1.2,color}}>{symbol} {Math.abs(g).toFixed(1)}%</div>
                   })()}
                   <div className="small-muted" style={{fontSize:11}}>Crecimiento</div>
                 </div>

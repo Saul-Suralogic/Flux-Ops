@@ -1,3 +1,4 @@
+import { remainingStock, canSetQuantity, RetailVariant } from './retail_cart'
 import React, { useState, useEffect, useRef } from 'react'
 import './styles/theme.css'
 import Products from './components/Products'
@@ -12,7 +13,7 @@ import InventoryReport from './components/InventoryReport'
 
 const TABS = ['Punto de Venta', 'Proveedores', 'Inventario', 'Corte', 'Reportes'] as const
 
-type OrderItem = { product_id: number; name: string; price: number; qty: number; image_url?: string; key?: string; options?: any }
+type OrderItem = { variant_id?: number; talla?: string; color?: string; product_id: number; name: string; price: number; qty: number; image_url?: string; key?: string; options?: any }
 type PendingOrderRow = { id: number; items: OrderItem[]; total: number; original_total?: number; discount_percent?: number; delivery_fee?: number; delivery_range?: string; customer_name?: string; payment_method?: 'efectivo' | 'terminal' | 'mixto'; is_delivery: number; table_id?: number | null; status: string; created_at: string; confirmed_at?: string }
 type PendingOrderMeta = { customerName?: string; paymentMethod?: 'efectivo' | 'terminal' | 'mixto' }
 
@@ -117,6 +118,10 @@ export default function App() {
   const [tab, setTab] = useState<typeof TABS[number]>(TABS[0])
   const reportsOpen = true
   const [order, setOrder] = useState<OrderItem[]>([])
+  const [retailMode,setRetailMode]=useState<boolean|null>(null)
+  const [retailVariants,setRetailVariants]=useState<RetailVariant[]>([])
+  const [variantProduct,setVariantProduct]=useState<any>(null)
+  const [cartNotice,setCartNotice]=useState('')
   const [user, setUser] = useState<any | null>(null)
   const [showExportAuth, setShowExportAuth] = useState(false)
   const [exportUser, setExportUser] = useState('')
@@ -367,7 +372,11 @@ export default function App() {
 
   async function refreshSharedProducts() {
     try {
-      const rows = await (window as any).api.getProducts()
+      const api=(window as any).api
+      const mode=await api.invoke('getRetailMode')
+      setRetailMode(mode===true)
+      if(mode===true){const inv=await api.getInventory();setRetailVariants(Array.isArray(inv)?inv:[])}
+      const rows = await api.getProducts()
       if ((window as any).api && typeof (window as any).api.invoke === 'function') {
         const prods = await Promise.all((rows || []).map(async (prod: any) => {
           try {
@@ -384,6 +393,7 @@ export default function App() {
     } catch (e) {
       console.error('shared products refresh error', e)
       setSharedProducts([])
+      setRetailVariants([])
     } finally {
       setProductsLoaded(true)
     }
@@ -520,7 +530,24 @@ export default function App() {
 
   // runAllImports removed in POS-only build
 
+  function addRetailVariant(p:any,v:RetailVariant){
+    setOrder(prev=>{
+      if(remainingStock(v,prev)<1)return prev
+      const key='variant:'+v.id
+      return prev.some(i=>i.key===key)?prev.map(i=>i.key===key?{...i,qty:i.qty+1}:i):[{product_id:p.id,variant_id:v.id,name:p.nombre,price:p.precio,qty:1,key,talla:v.talla,color:v.color,image_url:p.image_url},...prev]
+    })
+    setVariantProduct(null)
+  }
   function handleAddProduct(p: { id: number; nombre: string; precio: number; image_url?: string }){
+    if(retailMode===null)return
+    if(retailMode){
+      const variants=retailVariants.filter(v=>v.product_id===p.id)
+      const available=variants.filter(v=>remainingStock(v,order)>0)
+      if(!available.length){setCartNotice(variants.length?'Sin existencias disponibles':'Producto sin inventario configurado');return}
+      setCartNotice('')
+      if(variants.length===1)addRetailVariant(p,available[0]);else setVariantProduct(p)
+      return
+    }
     // preserve scroll position of the products container when adding
     try {
       const el = productScrollRef.current
@@ -584,6 +611,10 @@ export default function App() {
   }
 
   function handleChangeQty(keyOrId: string | number, qty: number){
+    if(retailMode!==false){
+      setOrder(prev=>prev.map(i=>{if(i.key!==keyOrId)return i;const v=retailVariants.find(v=>v.id===i.variant_id);return canSetQuantity(v,prev.filter(l=>l!==i),qty)?{...i,qty}:i}).filter(i=>i.qty>0))
+      return
+    }
     setOrder(prev => {
       return prev.map(i => {
         if (typeof keyOrId === 'string' && i.key === keyOrId) return { ...i, qty: Math.max(0, qty) }
@@ -621,6 +652,7 @@ export default function App() {
   }
 
   async function handleCheckout(tableId?: number | null, delivery = false){
+    if(retailMode!==false)return
     const ticketRes = await (window as any).api.createTicket({
       customer_name: String(customerNameRef.current?.value || customerName || '').trim(),
       payment_method: String(paymentMethod || 'efectivo'),
@@ -683,6 +715,7 @@ export default function App() {
 
   // compute order total applying sushi 2x170 promo
   function computeOrderTotal(items: OrderItem[]) {
+    if(retailMode!==false)return items.reduce((sum,i)=>sum+Math.round(i.price*100)*i.qty,0)/100
     // sushi-eligible names provided by user (case-insensitive, substring match)
     const eligibleSushis = [
       'cosmo ebi', 'cosmo chick', 'mexico nice', 'crab roll', 'steak roll', 'jessi roll', 'california', 'furikake ebi', 'vegan roll', 'mark roll', 'chipotle roll'
@@ -747,6 +780,7 @@ export default function App() {
   }
 
   function requestCheckout(tableId?: number | null) {
+    if(retailMode!==false)return
     // initialize modal values
     setPendingTableId(tableId ?? null)
     if (!String(customerNameRef.current?.value || customerName || '').trim()) setPaymentMethod('efectivo')
@@ -1379,7 +1413,9 @@ export default function App() {
                 </div>
 
                 <div ref={productScrollRef} style={{ flex: 1, overflow: 'auto' }}>
-                  <Products items={sharedProducts} productsLoaded={productsLoaded} onAddProduct={handleAddProduct} search={productSearch} onSearchChange={setProductSearch} category={productCategory} onCategoryChange={setProductCategory} selectedProductId={selectedScannedProductId} />
+                  {cartNotice&&<p role="status">{cartNotice}</p>}
+                  {variantProduct&&<section style={{padding:16,background:'#fff',borderRadius:12,marginBottom:12}}><strong>{variantProduct.nombre} — Selecciona talla y color</strong><div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:10}}>{retailVariants.filter(v=>v.product_id===variantProduct.id).map(v=><button key={v.id} className="btn ghost" disabled={remainingStock(v,order)===0} onClick={()=>addRetailVariant(variantProduct,v)}>{v.talla||'Unitalla'} {v.color||''} · {remainingStock(v,order)} disponibles {v.stock_actual<v.stock_minimo?'· Stock bajo':''}</button>)}<button className="btn ghost" onClick={()=>setVariantProduct(null)}>Cancelar</button></div></section>}
+                  <Products retail={retailMode===true} availability={Object.fromEntries(sharedProducts.map(p=>{const vs=retailVariants.filter(v=>v.product_id===p.id);return [p.id,{configured:vs.length>0,available:vs.reduce((s,v)=>s+remainingStock(v,order),0),low:vs.some(v=>v.stock_actual<v.stock_minimo)}]}))} items={sharedProducts} productsLoaded={productsLoaded} onAddProduct={handleAddProduct} search={productSearch} onSearchChange={setProductSearch} category={productCategory} onCategoryChange={setProductCategory} selectedProductId={selectedScannedProductId} />
                 </div>
               </div>
             )}
@@ -1393,7 +1429,7 @@ export default function App() {
 
         {tab !== 'Ventas' && tab !== 'Proveedores' && tab !== 'Corte' && tab !== 'Inventario' && tab !== 'Reporte Inventario' && (
           <aside className="pos-right panel">
-            <OrderPanel items={order} computedTotal={orderTotal} onChangeQty={handleChangeQty} onCheckout={requestCheckout} onCancel={() => { setOrder([]); setActiveOrderId(null) }} user={user} />
+            <OrderPanel checkoutDisabled={retailMode!==false} limits={retailMode===true?Object.fromEntries(retailVariants.map(v=>['variant:'+v.id,v.stock_actual])):undefined} items={order} computedTotal={orderTotal} onChangeQty={handleChangeQty} onCheckout={requestCheckout} onCancel={() => { setOrder([]); setActiveOrderId(null) }} user={user} />
           </aside>
         )}
         </main>

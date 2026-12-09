@@ -1,6 +1,6 @@
 import React from 'react'
 
-type Item = { product_id: number; name: string; price: number; qty: number; image_url?: string; key?: string; options?: any }
+type Item = { variant_id?:number; talla?:string; color?:string; product_id: number; name: string; price: number; qty: number; image_url?: string; key?: string; options?: any }
 
 export default function OrderPanel({
   items,
@@ -10,6 +10,8 @@ export default function OrderPanel({
   user,
   
   computedTotal,
+  checkoutDisabled=false,
+  limits,
 }: {
   items: Item[]
   onChangeQty: (keyOrId: string | number, qty: number) => void
@@ -17,6 +19,8 @@ export default function OrderPanel({
   onCancel: () => void
   user?: any | null
   computedTotal?: number
+  checkoutDisabled?:boolean
+  limits?:Record<string,number>
   
 }) {
   const total = typeof computedTotal === 'number' ? computedTotal : items.reduce((s, i) => s + i.price * i.qty, 0)
@@ -77,6 +81,7 @@ export default function OrderPanel({
           <div key={it.key ? it.key : it.product_id} className="order-row">
             <div className="order-meta">
               <div className="order-name">{it.name}</div>
+              {it.variant_id&&<div style={{fontSize:12}}>{it.talla||"Unitalla"} {it.color||""}{limits&&it.qty>(limits[it.key||""]??0)?" · Stock insuficiente":""}</div>}
               {it.options ? <div style={{ fontSize: 12, color: '#666', marginTop: 4 }}>{typeof it.options === 'object' ? (`Salsa: ${it.options.salsa}${it.options.extra ? ' — Extra' : ''}`) : String(it.options)}</div> : null}
               <div className="order-price">${it.price.toFixed(2)}</div>
             </div>
@@ -84,7 +89,7 @@ export default function OrderPanel({
             <div className="order-qty">
               <button onClick={() => onChangeQty(it.key ? it.key : it.product_id, it.qty - 1)}>-</button>
               <div className="qty-val">{it.qty}</div>
-              <button onClick={() => onChangeQty(it.key ? it.key : it.product_id, it.qty + 1)}>+</button>
+              <button disabled={!!limits&&it.qty>=(limits[it.key||""]??0)} onClick={() => onChangeQty(it.key ? it.key : it.product_id, it.qty + 1)}>+</button>
               <button className="remove-btn" title="Eliminar" onClick={() => onChangeQty(it.key ? it.key : it.product_id, 0)} aria-label="Eliminar">🗑️</button>
             </div>
           </div>
@@ -96,7 +101,7 @@ export default function OrderPanel({
         <div className="order-total">Total: <strong>${total.toFixed(2)}</strong></div>
         <div className="order-actions">
             <button className="btn ghost" onClick={() => onCancel && onCancel()}>Cancelar</button>
-            <button className="btn primary" onClick={() => onCheckout && onCheckout()}>Cobrar</button>
+            <button className="btn primary" disabled={checkoutDisabled} title={checkoutDisabled?"Cobro comercial pendiente":undefined} onClick={() => onCheckout && onCheckout()}>Cobrar</button>
         </div>
       </div>
     </div>

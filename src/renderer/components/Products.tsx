@@ -3,7 +3,7 @@ import TWProductCard from './TWProductCard'
 
 type Product = { id: number; nombre: string; precio: number; image_url?: string; imagePath?: string | null }
 
-export default function Products({ items = [], productsLoaded = false, onAddProduct, search, onSearchChange, category: propCategory, onCategoryChange, selectedProductId }: { items?: Product[]; productsLoaded?: boolean; onAddProduct?: (p: { id: number; nombre: string; precio: number; image_url?: string }) => void, search?: string, onSearchChange?: (s:string)=>void, category?: string, onCategoryChange?: (c:string)=>void, selectedProductId?: number | null }) {
+export default function Products({ items = [], productsLoaded = false, onAddProduct, search, onSearchChange, category: propCategory, onCategoryChange, selectedProductId, retail=false, availability={} }: { items?: Product[]; productsLoaded?: boolean; onAddProduct?: (p: { id: number; nombre: string; precio: number; image_url?: string }) => void, search?: string, onSearchChange?: (s:string)=>void, category?: string, onCategoryChange?: (c:string)=>void, selectedProductId?: number | null; retail?:boolean; availability?:Record<number,{configured:boolean;available:number;low:boolean}> }) {
   const [filter, setFilter] = useState('')
   const [category, setCategory] = useState<string>(propCategory || 'all')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -66,7 +66,7 @@ export default function Products({ items = [], productsLoaded = false, onAddProd
           ))
           .filter(p => !effectiveFilter || p.nombre.toLowerCase().includes(effectiveFilter.toLowerCase()))
           .map((p) => (
-          <TWProductCard key={p.id} product={p} isSelected={Number(selectedProductId) === Number(p.id)} onAdd={(prod)=>{ if(onAddProduct) onAddProduct(prod)}} />
+          <div key={p.id}><TWProductCard product={p} isSelected={Number(selectedProductId) === Number(p.id)} onAdd={(prod)=>{ if(onAddProduct) onAddProduct(prod)}} />{retail&&<div style={{fontSize:13,padding:'4px 8px',color:!availability[p.id]?.available?'#b91c1c':'#374151'}}>{!availability[p.id]?.configured?'Sin configurar':availability[p.id].available===0?'Agotado / sin unidades libres':availability[p.id].available+' disponibles'}{availability[p.id]?.low?' · Stock bajo':''}</div>}</div>
         ))}
       </div>
     </div>

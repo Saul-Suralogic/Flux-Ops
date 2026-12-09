@@ -1,3 +1,4 @@
+import { prepareRetailCheckout } from './retail_checkout'
 import { moveRetailStock, retailMovementHistory } from './retail_movements'
 import { saveRetailProduct, saveRetailVariant } from './retail_catalog'
 import { retailInventorySql, retailProductsSql } from './retail_queries'
@@ -544,6 +545,7 @@ export const initDatabase = async (userDataPath: string) => {
       // ignore
     }
 
+    if (preview) prepareRetailCheckout(db)
     persist()
     console.log('[main][db] sql.js ready')
     return
@@ -937,7 +939,7 @@ export const dbApi = {
     return db.prepare('SELECT * FROM staff WHERE id = ?').get([id])
   },
   getReports: () => {
-    if (SALES_IMPORT_ONLY) {
+    if (SALES_IMPORT_ONLY && process.env.FLUX_RETAIL_PREVIEW !== '1') {
       const rows = readSalesCsv()
       // build simple aggregates from CSV
         const salesByDayMap: Record<string, { day: string; total_sales: number; total_revenue: number; ticketIds: Set<string> }> = {}
@@ -1007,7 +1009,7 @@ export const dbApi = {
       return db.prepare('SELECT id, nombre, role FROM staff ORDER BY id').all()
     },
     getAllSales: () => {
-      if (SALES_IMPORT_ONLY) {
+      if (SALES_IMPORT_ONLY && process.env.FLUX_RETAIL_PREVIEW !== '1') {
         const rows = readSalesCsv()
         return rows.map((r: any) => ({ id: r.id || r.sale_id || '', product_id: r.product_id || '', product: r.product_nombre || r.product || '', staff_id: r.staff_id || '', staff: r.staff_nombre || r.staff || '', cantidad: Number(r.cantidad||0), total: Number(r.total||0), is_delivery: Number(r.is_delivery || 0), delivery_range: r.delivery_range || '', courtesy_percent: Number(r.courtesy_percent || 0), order_name: r.order_name || '', payment_method: r.payment_method || 'efectivo', created_at: r.created_at || '', synced: 1 }))
       }

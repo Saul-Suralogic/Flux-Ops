@@ -111,7 +111,7 @@ app.whenReady().then(async () => {
   const handle = (channel: string, listener: Parameters<typeof ipcMain.handle>[1]) => {
     ipcMain.handle(channel, (event, ...args) => {
       if (retailWriteChannels.has(channel) && (!retailPreview || !retailAdmin)) return { success: false, error: 'Se requiere administrador comercial' }
-      if (retailPreview && !readOnlyChannels.has(channel) && !retailWriteChannels.has(channel)) return { success: false, error: 'retail_preview_read_only' }
+      if (retailPreview && channel !== 'checkoutRetail' && !readOnlyChannels.has(channel) && !retailWriteChannels.has(channel)) return { success: false, error: 'retail_preview_read_only' }
       return listener(event, ...args)
     })
   }
@@ -214,6 +214,14 @@ app.whenReady().then(async () => {
   // createWindow will be called after IPC handlers are registered
 
   handle('getRetailMode', () => retailPreview)
+  handle('checkoutRetail', (_e,input:any) => {
+    if (!retailPreview || !retailActor) return {success:false,error:'Sesión comercial requerida'}
+    try {
+      const result=dbApi.checkoutRetail(input,retailActor)
+      for (const w of BrowserWindow.getAllWindows()) { try { for(const event of ['products-updated','ingredients-updated','sales-updated']) w.webContents.send(event) } catch (_) {} }
+      return {success:true,...result}
+    } catch(error) {return {success:false,error:(error as Error).message}}
+  })
   handle('moveRetailStock', (_e,input:any) => {
     try {
       if (!retailActor) throw new Error('Sesión requerida')
@@ -432,7 +440,7 @@ app.whenReady().then(async () => {
       retailActor = null
       const u = dbApi.authenticateUser(username, password)
       retailAdmin = u?.role === 'admin'
-      if (retailAdmin && u) retailActor = {id:Number(u.id),username:String(u.username)}
+      if (u) retailActor = {id:Number(u.id),username:String(u.username)}
       if (!u) return { success: false }
       return { success: true, user: u }
     } catch (e) {
@@ -442,6 +450,7 @@ app.whenReady().then(async () => {
   handle('getReports', () => dbApi.getReports())
   handle('getStaff', () => dbApi.getStaff())
   handle('getAllSales', async () => {
+    if (retailPreview) return dbApi.getAllSales()
     const useRemote = (process.env.FIRESTORE_USE_REMOTE_SALES && (process.env.FIRESTORE_USE_REMOTE_SALES === '1' || String(process.env.FIRESTORE_USE_REMOTE_SALES).toLowerCase() === 'true')) || (process.env.FIRESTORE_READ_REALTIME && (process.env.FIRESTORE_READ_REALTIME === '1' || String(process.env.FIRESTORE_READ_REALTIME).toLowerCase() === 'true'))
     if (useRemote) {
       try {

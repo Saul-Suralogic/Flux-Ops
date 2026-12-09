@@ -1,4 +1,4 @@
-import { prepareRetailCheckout } from './retail_checkout'
+import { prepareRetailCheckout, checkoutRetail } from './retail_checkout'
 import { moveRetailStock, retailMovementHistory } from './retail_movements'
 import { saveRetailProduct, saveRetailVariant } from './retail_catalog'
 import { retailInventorySql, retailProductsSql } from './retail_queries'
@@ -558,6 +558,7 @@ export const initDatabase = async (userDataPath: string) => {
 }
 
 export const dbApi = {
+  checkoutRetail: (input:any, actor:{id:number;username:string}) => checkoutRetail(db,input,actor),
   moveRetailStock: (input:any, actor:{id:number;username:string}) => moveRetailStock(db,input,actor),
   retailMovementHistory: (id:number) => retailMovementHistory(db,id),
   saveRetailProduct: (input: any) => saveRetailProduct(db, input),

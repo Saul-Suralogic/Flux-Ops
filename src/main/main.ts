@@ -105,7 +105,8 @@ app.whenReady().then(async () => {
     console.log('[main] retail preview: flux-ops.db; legacy imports and Firestore disabled')
   }
   let retailAdmin = false
-  const retailWriteChannels = new Set(['saveRetailProduct','saveRetailVariant'])
+  let retailActor: {id:number;username:string} | null = null
+  const retailWriteChannels = new Set(['saveRetailProduct','saveRetailVariant','moveRetailStock','retailMovementHistory'])
   const readOnlyChannels = new Set(['getProducts','getInventory','getRetailMode','readInventoryCsv','getProductImagePath','getUsers','getOrders','getCancelledOrdersCount','login','getReports','getStaff','getAllSales','readSalesCsv','getTables','getIngredientHistory','checkCombinedOrderAvailability'])
   const handle = (channel: string, listener: Parameters<typeof ipcMain.handle>[1]) => {
     ipcMain.handle(channel, (event, ...args) => {
@@ -213,6 +214,17 @@ app.whenReady().then(async () => {
   // createWindow will be called after IPC handlers are registered
 
   handle('getRetailMode', () => retailPreview)
+  handle('moveRetailStock', (_e,input:any) => {
+    try {
+      if (!retailActor) throw new Error('Sesión requerida')
+      const result=dbApi.moveRetailStock(input,retailActor)
+      for (const w of BrowserWindow.getAllWindows()) { try { w.webContents.send('products-updated'); w.webContents.send('ingredients-updated') } catch (_) {} }
+      return {success:true,...result}
+    } catch(error) {return {success:false,error:(error as Error).message}}
+  })
+  handle('retailMovementHistory', (_e,id:number) => {
+    try {return {success:true,rows:dbApi.retailMovementHistory(id)}} catch(error){return {success:false,error:(error as Error).message}}
+  })
   for (const channel of ['saveRetailProduct','saveRetailVariant'] as const) {
     handle(channel, (_e, input: any) => {
       try {
@@ -417,8 +429,10 @@ app.whenReady().then(async () => {
   handle('login', (_e, username: string, password: string) => {
     try {
       retailAdmin = false
+      retailActor = null
       const u = dbApi.authenticateUser(username, password)
       retailAdmin = u?.role === 'admin'
+      if (retailAdmin && u) retailActor = {id:Number(u.id),username:String(u.username)}
       if (!u) return { success: false }
       return { success: true, user: u }
     } catch (e) {

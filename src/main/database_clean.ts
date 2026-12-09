@@ -1,3 +1,4 @@
+import { moveRetailStock, retailMovementHistory } from './retail_movements'
 import { saveRetailProduct, saveRetailVariant } from './retail_catalog'
 import { retailInventorySql, retailProductsSql } from './retail_queries'
 import { resolveRetailDatabase, validateRetailConnection } from './retail_connection'
@@ -555,6 +556,8 @@ export const initDatabase = async (userDataPath: string) => {
 }
 
 export const dbApi = {
+  moveRetailStock: (input:any, actor:{id:number;username:string}) => moveRetailStock(db,input,actor),
+  retailMovementHistory: (id:number) => retailMovementHistory(db,id),
   saveRetailProduct: (input: any) => saveRetailProduct(db, input),
   saveRetailVariant: (input: any) => saveRetailVariant(db, input),
   getProducts: () => {
@@ -897,6 +900,7 @@ export const dbApi = {
   authenticateUser: (username: string, password: string) => {
     const h = crypto.createHash('sha256').update(password).digest('hex')
     const user = db.prepare('SELECT id, username, role FROM users WHERE username = ? AND password_hash = ?').get([username, h])
+    if (!user && process.env.FLUX_RETAIL_PREVIEW === '1') return null
     if (!user) {
       try {
         // fallback: try matching against staff.csv (plaintext passwords in CSV)

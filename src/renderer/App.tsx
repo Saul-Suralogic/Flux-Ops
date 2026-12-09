@@ -117,7 +117,6 @@ export default function App() {
   const [tab, setTab] = useState<typeof TABS[number]>(TABS[0])
   const reportsOpen = true
   const [order, setOrder] = useState<OrderItem[]>([])
-  const [selectedTable, setSelectedTable] = useState<any | null>(null)
   const [user, setUser] = useState<any | null>(null)
   const [showExportAuth, setShowExportAuth] = useState(false)
   const [exportUser, setExportUser] = useState('')
@@ -616,7 +615,6 @@ export default function App() {
     setDeliveryRangeLabel(String(pendingOrder.delivery_range || ''))
     setCustomerName(String(pendingOrder.customer_name || ''))
     setActiveOrderId(Number(pendingOrder.id || 0) || null)
-    setSelectedTable(pendingOrder.table_id ? { id: pendingOrder.table_id, name: `Mesa ${pendingOrder.table_id}` } : null)
     setPendingTableId(pendingOrder.table_id ?? null)
     setTab('Punto de Venta')
     return true
@@ -1385,7 +1383,7 @@ export default function App() {
                 </div>
               </div>
             )}
-          {tab === 'Proveedores' && <Suppliers selectable={true} onSelect={(t:any)=>setSelectedTable(t ?? null)} selectedId={selectedTable ? selectedTable.id : null} />}
+          {tab === 'Proveedores' && <Suppliers />}
           {tab === 'Inventario' && <Inventory />}
           {tab === 'Reporte Inventario' && <InventoryReport />}
           {tab === 'Corte' && <Corte allSales={allSales} salesLoaded={salesLoaded} ordersChangedAt={ordersChangedAt} />}
@@ -1395,7 +1393,7 @@ export default function App() {
 
         {tab !== 'Ventas' && tab !== 'Proveedores' && tab !== 'Corte' && tab !== 'Inventario' && tab !== 'Reporte Inventario' && (
           <aside className="pos-right panel">
-            <OrderPanel items={order} computedTotal={orderTotal} onChangeQty={handleChangeQty} onCheckout={requestCheckout} onCancel={() => { setOrder([]); setSelectedTable(null); setActiveOrderId(null) }} user={user} selectedTable={selectedTable} onClearTable={() => setSelectedTable(null)} />
+            <OrderPanel items={order} computedTotal={orderTotal} onChangeQty={handleChangeQty} onCheckout={requestCheckout} onCancel={() => { setOrder([]); setActiveOrderId(null) }} user={user} />
           </aside>
         )}
         </main>

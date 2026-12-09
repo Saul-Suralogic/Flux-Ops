@@ -86,7 +86,7 @@ function weekdayFromDate(value: string) {
   return weekDays[index] || ''
 }
 
-export default function Providers({ selectable, onSelect, selectedId, compact }: { selectable?: boolean, onSelect?: (t: any) => void, selectedId?: number | null, compact?: boolean }) {
+export default function Providers({ compact }: { compact?: boolean }) {
   const [providers, setProviders] = useState<Provider[]>([])
   const [selectedProviderId, setSelectedProviderId] = useState<number | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>('calendario')
@@ -118,7 +118,6 @@ export default function Providers({ selectable, onSelect, selectedId, compact }:
 
   function selectProvider(provider: Provider) {
     setSelectedProviderId(provider.id)
-    if (selectable && onSelect) onSelect(provider)
   }
 
   function toggleStatus(providerId: number) {
@@ -174,7 +173,7 @@ export default function Providers({ selectable, onSelect, selectedId, compact }:
                 <React.Fragment key={provider.id}>
                   <button
                     onClick={() => selectProvider(provider)}
-                    style={{ border: selectedProvider?.id === provider.id || selectedId === provider.id ? '2px solid #14b8a6' : '1px solid #e5e7eb', background: '#fff', borderRadius: 18, padding: 14, textAlign: 'left', cursor: 'pointer' }}
+                    style={{ border: selectedProvider?.id === provider.id ? '2px solid #14b8a6' : '1px solid #e5e7eb', background: '#fff', borderRadius: 18, padding: 14, textAlign: 'left', cursor: 'pointer' }}
                   >
                     <div style={{ fontWeight: 800, color: '#111827' }}>{provider.nombre}</div>
                     <div style={{ fontSize: 12, color: '#6b7280' }}>{provider.brands.join(' · ')}</div>
@@ -211,7 +210,7 @@ export default function Providers({ selectable, onSelect, selectedId, compact }:
                   <button
                     key={provider.id}
                     onClick={() => selectProvider(provider)}
-                    style={{ border: selectedProvider?.id === provider.id || selectedId === provider.id ? '2px solid #14b8a6' : '1px solid #e5e7eb', background: '#fff', borderRadius: 20, padding: 18, textAlign: 'left', cursor: 'pointer' }}
+                    style={{ border: selectedProvider?.id === provider.id ? '2px solid #14b8a6' : '1px solid #e5e7eb', background: '#fff', borderRadius: 20, padding: 18, textAlign: 'left', cursor: 'pointer' }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 14, alignItems: 'start' }}>
                       <div>

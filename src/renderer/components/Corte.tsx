@@ -38,7 +38,7 @@ export default function Corte({ allSales = [], salesLoaded = false, ordersChange
     const nextSales = allSales || []
     setSales(nextSales)
     void refreshSummary(nextSales, day)
-  }, [allSales])
+  }, [allSales, inventory, day])
 
   // load inventory once for low-stock calculations
   useEffect(() => {
@@ -91,10 +91,12 @@ export default function Corte({ allSales = [], salesLoaded = false, ordersChange
 
   function computeSummary(rows: any[], targetIso: string, cancelledCount = 0){
     const filtered = rows.filter(r => {
-      const d = parseDbDate(r.created_at || r.createdAt || r.date)
+      const d = parseDbDate(r.retail_local_date || r.created_at || r.createdAt || r.date)
       return sameDay(d, targetIso)
     })
     let total = 0
+    let cashCents=0, cardCents=0, unknownCents=0
+    const receiptTotals=new Map<string,{amount:number;receipt:any}>()
     const ticketIds = new Set<string>()
     let discountedProducts = 0
     const byProduct: Record<string, { qty: number; revenue: number }> = {}
@@ -102,6 +104,9 @@ export default function Corte({ allSales = [], salesLoaded = false, ordersChange
     for (const s of filtered){
       const t = Number(s.total || 0)
       total += t
+      const key=String(s.ticket_id||s.id)
+      const entry=receiptTotals.get(key)||{amount:0,receipt:s.retail_receipt}
+      entry.amount+=Math.round(t*100);receiptTotals.set(key,entry)
       ticketIds.add(String(s.ticket_id || s.id || ''))
       const pname = (s.product || s.product_nombre || ('id:'+String(s.product_id)))
       const qty = Number(s.cantidad || s.qty || 1)
@@ -114,6 +119,9 @@ export default function Corte({ allSales = [], salesLoaded = false, ordersChange
         const orderName = String(s.order_name || s.customer_name || s.customerName || '').trim()
         discountedOrders.add(orderName || `sale-${String(s.id || '')}`)
       }
+    }
+    for(const entry of receiptTotals.values()){
+      try{const r=JSON.parse(entry.receipt);const cash=Math.round(r.cash*100)-Math.round(r.change*100),card=Math.round(r.card*100);if(!Number.isSafeInteger(cash)||!Number.isSafeInteger(card)||cash<0||card<0||cash+card!==entry.amount)throw Error('Pago no conciliado');cashCents+=cash;cardCents+=card}catch{unknownCents+=entry.amount}
     }
     const products = Object.entries(byProduct).map(([name, v]) => ({ name, qty: v.qty, revenue: v.revenue })).sort((a,b)=>b.qty - a.qty)
     // compute low-stock products: default threshold of 3 units above minimum
@@ -137,7 +145,7 @@ export default function Corte({ allSales = [], salesLoaded = false, ordersChange
       const prevDate = new Date(targetDate.getTime() - (24 * 60 * 60 * 1000))
       const prevIso = `${prevDate.getFullYear()}-${String(prevDate.getMonth()+1).padStart(2,'0')}-${String(prevDate.getDate()).padStart(2,'0')}`
       for (const r of rows) {
-        const d = parseDbDate(r.created_at || r.createdAt || r.date)
+        const d = parseDbDate(r.retail_local_date || r.created_at || r.createdAt || r.date)
         if (!d) continue
         const [ry,rm,rday] = [d.getFullYear(), d.getMonth()+1, d.getDate()]
         const rowIso = `${ry}-${String(rm).padStart(2,'0')}-${String(rday).padStart(2,'0')}`
@@ -150,7 +158,7 @@ export default function Corte({ allSales = [], salesLoaded = false, ordersChange
       growthPercent = ((total - prevTotal) / prevTotal) * 100
     }
 
-    setSummary({ total, count: ticketIds.size, products, filtered, discountedProducts, discountedOrdersCount: discountedOrders.size, lowStockCount, cancelledCount, prevTotal, growthPercent })
+    setSummary({ total, cash:cashCents/100, card:cardCents/100, unknown:unknownCents/100, count: ticketIds.size, products, filtered, discountedProducts, discountedOrdersCount: discountedOrders.size, lowStockCount, cancelledCount, prevTotal, growthPercent })
   }
 
   async function refreshSummary(rows: any[], targetIso: string){
@@ -182,7 +190,7 @@ export default function Corte({ allSales = [], salesLoaded = false, ordersChange
       </tr>
     `).join('')
     const detailRows = (summaryObj.filtered || []).map((r:any) => {
-      const d = parseDbDate(r.created_at || r.createdAt || r.date)
+      const d = parseDbDate(r.retail_local_date || r.created_at || r.createdAt || r.date)
       const formattedDate = d
         ? `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`
         : String(r.created_at || r.createdAt || '')
@@ -265,6 +273,7 @@ export default function Corte({ allSales = [], salesLoaded = false, ordersChange
           if (document.readyState === 'complete' || document.readyState === 'interactive') setTimeout(render, 50); else document.addEventListener('DOMContentLoaded', render);
         })();
       </script>
+      <p>Efectivo neto: ${fmt.format(summaryObj.cash||0)} · Tarjeta: ${fmt.format(summaryObj.card||0)} · Sin desglose verificado: ${fmt.format(summaryObj.unknown||0)}</p>
     </body></html>`
     return html
   }
@@ -346,6 +355,7 @@ export default function Corte({ allSales = [], salesLoaded = false, ordersChange
 
         {salesLoaded && summary && (
           <>
+            <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:12}}>{[['Efectivo neto',summary.cash],['Tarjeta',summary.card],['Sin desglose verificado',summary.unknown]].map(([label,value])=><div key={label} className="panel" style={{padding:'10px 16px',flex:1}}><div className="small-muted">{label}</div><strong>{fmt.format(Number(value))}</strong></div>)}</div>
             <div className="summary-cards" style={{display:'grid',gap:10,marginBottom:4,gridTemplateColumns:'repeat(auto-fit, minmax(112px, 1fr))'}}>
               <div className="panel" style={{padding:4,textAlign:'center'}}>
                 <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:4}}>
@@ -459,7 +469,7 @@ export default function Corte({ allSales = [], salesLoaded = false, ordersChange
                             <td>{r.cantidad || r.qty || 1}</td>
                             <td>{fmt.format(Number(r.total||0))}</td>
                             <td>{(function(){
-                              const d = parseDbDate(r.created_at || r.createdAt || r.date)
+                              const d = parseDbDate(r.retail_local_date || r.created_at || r.createdAt || r.date)
                               if (!d) return (r.created_at || r.createdAt || '')
                               const dd = String(d.getDate()).padStart(2,'0')
                               const mm = String(d.getMonth()+1).padStart(2,'0')

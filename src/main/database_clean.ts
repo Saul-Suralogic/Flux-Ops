@@ -1010,6 +1010,7 @@ export const dbApi = {
       return db.prepare('SELECT id, nombre, role FROM staff ORDER BY id').all()
     },
     getAllSales: () => {
+      if(process.env.FLUX_RETAIL_PREVIEW === '1') return db.prepare(`SELECT s.*, p.nombre AS product, r.result AS retail_receipt, datetime(s.created_at,'localtime') AS retail_local_date FROM sales s LEFT JOIN products p ON p.id=s.product_id LEFT JOIN retail_checkout_receipts r ON r.ticket_id=s.ticket_id ORDER BY s.created_at,s.id`).all()
       if (SALES_IMPORT_ONLY && process.env.FLUX_RETAIL_PREVIEW !== '1') {
         const rows = readSalesCsv()
         return rows.map((r: any) => ({ id: r.id || r.sale_id || '', product_id: r.product_id || '', product: r.product_nombre || r.product || '', staff_id: r.staff_id || '', staff: r.staff_nombre || r.staff || '', cantidad: Number(r.cantidad||0), total: Number(r.total||0), is_delivery: Number(r.is_delivery || 0), delivery_range: r.delivery_range || '', courtesy_percent: Number(r.courtesy_percent || 0), order_name: r.order_name || '', payment_method: r.payment_method || 'efectivo', created_at: r.created_at || '', synced: 1 }))

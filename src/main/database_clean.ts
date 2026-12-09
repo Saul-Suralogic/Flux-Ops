@@ -216,10 +216,6 @@ export const readInventoryCsv = () => {
   return rows.map((r: any) => ({ id: r.id ? Number(r.id) : undefined, nombre: r.nombre || r.name || '', talla: typeof r.talla !== 'undefined' ? String(r.talla) : '', unidad: r.unidad || r.unit || '', stock_actual: typeof r.stock_actual !== 'undefined' ? Number(r.stock_actual) : (r.stockActual ? Number(r.stockActual) : 0), stock_minimo: typeof r.stock_minimo !== 'undefined' ? Number(r.stock_minimo) : (r.stockMinimo ? Number(r.stockMinimo) : 0) }))
 }
 
-const readRecipesCsv = () => {
-  const rows = readCsvGeneric('recipes.csv')
-  return rows.map((r: any) => ({ id: r.id ? Number(r.id) : undefined, product_id: r.product_id ? Number(r.product_id) : (r.productId ? Number(r.productId) : null), ingredient_id: r.ingredient_id ? Number(r.ingredient_id) : (r.ingredientId ? Number(r.ingredientId) : null), cantidad_usada: typeof r.cantidad_usada !== 'undefined' ? Number(r.cantidad_usada) : (r.cantidad_usada ? Number(r.cantidad_usada) : 0) }))
-}
 
 const rewriteSalesCsvFromDb = () => {
   try {
@@ -694,10 +690,6 @@ export const dbApi = {
     if (SALES_IMPORT_ONLY) { console.warn('[dbApi][deleteIngredient] blocked by SALES_IMPORT_ONLY; CSV read-only'); return { changes: 0, error: 'csv_mode_read_only' } }
     return db.prepare('DELETE FROM ingredients WHERE id = ?').run([id])
   },
-  getRecipes: () => {
-    if (SALES_IMPORT_ONLY) return readRecipesCsv()
-    return db.prepare('SELECT * FROM recipes').all()
-  },
   createProduct: (n: string, p: number) => {
     if (SALES_IMPORT_ONLY) { console.warn('[dbApi][createProduct] blocked by SALES_IMPORT_ONLY; CSV read-only'); return { success: false, error: 'csv_mode_read_only' } }
     db.prepare('INSERT INTO products (nombre, precio) VALUES (?,?)').run([n, p])
@@ -1009,20 +1001,6 @@ export const dbApi = {
     db.prepare('UPDATE staff SET nombre = ?, role = ?, updated_at = datetime(\'now\') WHERE id = ?').run([nombre || '', role || 'employee', id])
     return db.prepare('SELECT * FROM staff WHERE id = ?').get([id])
   },
-  createRecipe: (product_id: number, ingredient_id: number, cantidad_usada: number) => {
-    if (SALES_IMPORT_ONLY) { console.warn('[dbApi][createRecipe] blocked by SALES_IMPORT_ONLY; CSV read-only'); return { success: false, error: 'csv_mode_read_only' } }
-    db.prepare('INSERT INTO recipes (product_id, ingredient_id, cantidad_usada) VALUES (?,?,?)').run([product_id, ingredient_id, cantidad_usada || 0])
-    return db.prepare('SELECT * FROM recipes ORDER BY id DESC LIMIT 1').get()
-  },
-  updateRecipe: (id: number, product_id: number, ingredient_id: number, cantidad_usada: number) => {
-    if (SALES_IMPORT_ONLY) { console.warn('[dbApi][updateRecipe] blocked by SALES_IMPORT_ONLY; CSV read-only'); return { success: false, error: 'csv_mode_read_only' } }
-    db.prepare('UPDATE recipes SET product_id = ?, ingredient_id = ?, cantidad_usada = ?, updated_at = datetime(\'now\'), synced = 0 WHERE id = ?').run([product_id, ingredient_id, cantidad_usada || 0, id])
-    return db.prepare('SELECT * FROM recipes WHERE id = ?').get([id])
-  },
-  deleteRecipe: (id: number) => {
-    if (SALES_IMPORT_ONLY) { console.warn('[dbApi][deleteRecipe] blocked by SALES_IMPORT_ONLY; CSV read-only'); return { changes: 0, error: 'csv_mode_read_only' } }
-    return db.prepare('DELETE FROM recipes WHERE id = ?').run([id])
-  },
   getReports: () => {
     if (SALES_IMPORT_ONLY) {
       const rows = readSalesCsv()
@@ -1056,7 +1034,7 @@ export const dbApi = {
       const totals = { total_sales_count: totalTickets, total_revenue: totalRevenue }
       const salesByEmployee = Object.values(salesByEmployeeMap).sort((a:any,b:any)=> b.total_revenue - a.total_revenue)
       const topProducts = Object.values(topProductsMap).sort((a:any,b:any)=> b.sold - a.sold).slice(0,10)
-      const consumption: any[] = []
+      const consumption = Object.values(topProductsMap).map((p: any) => ({ nombre: p.nombre, consumed: p.sold, unidad: 'uds' }))
       return { salesByDay, totals, salesByEmployee, topProducts, consumption, recentSales }
     }
 
@@ -1070,19 +1048,14 @@ export const dbApi = {
       GROUP BY st.id
       ORDER BY total_revenue DESC`).all()
 
-    const topProducts = db.prepare(`SELECT p.id, p.nombre, COUNT(*) as sold, IFNULL(SUM(s.total),0) as revenue
+    const topProducts = db.prepare(`SELECT p.id, p.nombre, IFNULL(SUM(s.cantidad),0) as sold, IFNULL(SUM(s.total),0) as revenue
       FROM sales s
       LEFT JOIN products p ON s.product_id = p.id
       GROUP BY p.id
       ORDER BY sold DESC
       LIMIT 10`).all()
 
-    const consumption = db.prepare(`SELECT i.id, i.nombre, i.unidad, IFNULL(SUM(r.cantidad_usada * s.cantidad),0) as consumed
-      FROM sales s
-      JOIN recipes r ON s.product_id = r.product_id
-      JOIN ingredients i ON r.ingredient_id = i.id
-      GROUP BY i.id
-      ORDER BY consumed DESC`).all()
+    const consumption = db.prepare(`SELECT p.id, COALESCE(p.nombre, '#' || s.product_id) as nombre, 'uds' as unidad, IFNULL(SUM(s.cantidad),0) as consumed FROM sales s LEFT JOIN products p ON s.product_id = p.id GROUP BY s.product_id ORDER BY consumed DESC`).all()
 
     const recentSales = db.prepare(`SELECT s.id, s.product_id, p.nombre as product, s.staff_id, st.nombre as staff, s.cantidad, s.total, s.created_at
       FROM sales s

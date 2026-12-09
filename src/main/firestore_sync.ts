@@ -48,7 +48,7 @@ export function initFirestoreSync(opts?: { pollMs?: number }) {
 
   async function syncOnce() {
     try {
-      const tables = ['products','staff','recipes','ingredients','lots','stock_movements','orders','tickets','sales']
+      const tables = ['products','staff','ingredients','lots','stock_movements','orders','tickets','sales']
       const db = admin.firestore()
 
       // build lookup maps for denormalization
@@ -69,36 +69,6 @@ export function initFirestoreSync(opts?: { pollMs?: number }) {
           continue
         }
 
-        if (table === 'recipes') {
-          // group recipes by product_id and write one doc per product
-          const groups: Record<number, any[]> = {}
-          for (const r of pending) {
-            groups[r.product_id] = groups[r.product_id] || []
-            groups[r.product_id].push(r)
-          }
-          for (const pidStr of Object.keys(groups)) {
-            const pid = Number(pidStr)
-            const rows = groups[pid]
-            const ingredientes = rows.map((rr: any) => ({ ingredient_id: rr.ingredient_id, ingredient_nombre: rr.ingredient_nombre || '', unidad: rr.unidad || '', cantidad_usada: rr.cantidad_usada }))
-            const payload: any = {
-              product_id: pid,
-              product_nombre: prodMap[pid] || '',
-              ingredientes,
-              // preserve existing updated_at if present, otherwise set server timestamp
-              updated_at: rows[0].updated_at || admin.firestore.FieldValue.serverTimestamp(),
-              origin: process.env.SYNC_ORIGIN || 'desktop',
-              synced_at: admin.firestore.FieldValue.serverTimestamp()
-            }
-            try {
-              const docRef = db.doc(`businesses/${businessId}/recipes/${pid}`)
-              await docRef.set(payload, { merge: true })
-              // mark all recipe rows in this group as synced
-              for (const rr of rows) { try { dbApi.markSynced('recipes', rr.id) } catch (e) { /* ignore */ } }
-              console.log('[main][firestore] synced recipes for product', pid)
-            } catch (e) { console.error('[main][firestore] failed to sync recipes for', pid, e && (e as Error).message) }
-          }
-          continue
-        }
 
         for (const row of pending) {
           try {

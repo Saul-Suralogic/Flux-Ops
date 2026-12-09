@@ -153,18 +153,13 @@ app.whenReady().then(async () => {
   if (!isDev) {
     try {
       const child = require('child_process')
-      // Only import inventory and recipes automatically on start
+      // Only import inventory automatically on start
       const targets = [
         {
           name: 'inventory',
           candidates: [path.join(userData, 'inventory.csv'), path.join(process.cwd(), 'inventory.csv'), path.join(process.resourcesPath || process.cwd(), 'inventory.csv')],
           scripts: [path.join(process.cwd(), 'scripts', 'import_inventory_csv.js'), path.join(__dirname, '..', '..', 'scripts', 'import_inventory_csv.js'), path.join(__dirname, '..', 'scripts', 'import_inventory_csv.js')]
         },
-        {
-          name: 'recipes',
-          candidates: [path.join(userData, 'recipes.csv'), path.join(process.cwd(), 'recipes.csv'), path.join(process.resourcesPath || process.cwd(), 'recipes.csv')],
-          scripts: [path.join(process.cwd(), 'scripts', 'import_recipes_csv.js'), path.join(__dirname, '..', '..', 'scripts', 'import_recipes_csv.js'), path.join(__dirname, '..', 'scripts', 'import_recipes_csv.js')]
-        }
       ]
 
       for (const t of targets) {
@@ -207,14 +202,6 @@ app.whenReady().then(async () => {
     }
     const prods = dbApi.getProducts() || []
     return prods.map(({ image_url, ...rest }: any) => rest)
-  })
-  ipcMain.handle('getRecipes', () => {
-    try {
-      return dbApi.getRecipes() || []
-    } catch (e) {
-      console.error('[main] getRecipes error', e && (e as Error).message)
-      return []
-    }
   })
   ipcMain.handle('getInventory', async () => {
     try {
@@ -530,26 +517,6 @@ app.whenReady().then(async () => {
     }
   })
 
-  ipcMain.handle('exportRecipes', () => {
-    try {
-      const recs = dbApi.getRecipes() || []
-      const header = ['id','product_id','ingredient_id','cantidad_usada'].join(',')
-      const escape = (v: any) => {
-        if (v === null || v === undefined) return ''
-        if (typeof v === 'number') return String(v)
-        return '"' + String(v).replace(/"/g, '""') + '"'
-      }
-      const lines = recs.map((r: any) => [r.id, r.product_id, r.ingredient_id, r.cantidad_usada].map(escape).join(','))
-      const csv = [header, ...lines].join('\r\n')
-      const out = path.join(userData, 'recipes.csv')
-      fs.writeFileSync(out, csv)
-      try { fs.writeFileSync(path.join(process.cwd(), 'recipes.csv'), csv) } catch (e) { }
-      return { success: true }
-    } catch (e) {
-      console.error('[main] exportRecipes error', e && (e as Error).message)
-      return { success: false, error: (e && (e as Error).message) || 'unknown' }
-    }
-  })
 
   ipcMain.handle('saveReportPdf', async (_e, html: string, filenameHint?: string) => {
     try {
@@ -604,89 +571,6 @@ app.whenReady().then(async () => {
     }
   })
 
-  ipcMain.handle('createRecipe', (_e, product_id: number, ingredient_id: number, cantidad_usada: number) => {
-    try {
-      return dbApi.createRecipe(product_id, ingredient_id, cantidad_usada)
-    } catch (e) {
-      console.error('[main] createRecipe error', e && (e as Error).message)
-      return { error: (e && (e as Error).message) || 'unknown' }
-    }
-  })
-
-  ipcMain.handle('deleteRecipe', (_e, id: number) => {
-    try {
-      dbApi.deleteRecipe(id)
-      return { success: true }
-    } catch (e) {
-      console.error('[main] deleteRecipe error', e && (e as Error).message)
-      return { success: false, error: (e && (e as Error).message) || 'unknown' }
-    }
-  })
-
-  ipcMain.handle('importRecipes', async (_e, csvText: string) => {
-    try {
-      if (!csvText || typeof csvText !== 'string') return { success: false, error: 'no csv' }
-      const lines = csvText.replace(/\r/g, '').split('\n').map((l: string) => l.trim()).filter((l: string) => l.length)
-      if (lines.length < 2) return { success: false, error: 'no rows' }
-      const header = lines[0].split(',').map((h: string) => h.trim().replace(/^"|"$/g, ''))
-      let created = 0, updated = 0
-      const existing = dbApi.getRecipes() || []
-      for (const row of lines.slice(1)) {
-        const cols: string[] = []
-        let cur = '', inQ = false
-        for (let i = 0; i < row.length; i++) {
-          const ch = row[i]
-          if (ch === '"') { inQ = !inQ; continue }
-          if (ch === ',' && !inQ) { cols.push(cur); cur = ''; continue }
-          cur += ch
-        }
-        if (cur.length || row.endsWith(',')) cols.push(cur)
-        const obj: any = {}
-        for (let i = 0; i < header.length; i++) obj[header[i]] = (cols[i] || '').trim()
-        const id = obj.id ? Number(obj.id) : null
-        const product_id = obj.product_id ? Number(obj.product_id) : null
-        const ingredient_id = obj.ingredient_id ? Number(obj.ingredient_id) : null
-        const cantidad_usada = obj.cantidad_usada ? Number(String(obj.cantidad_usada).replace(/[^0-9.\-]/g, '')) : 0
-
-        if (!product_id || !ingredient_id) continue
-
-        const foundById = id ? existing.find((r: any) => Number(r.id) === Number(id)) : null
-        const dup = existing.find((r: any) => Number(r.product_id) === Number(product_id) && Number(r.ingredient_id) === Number(ingredient_id))
-        if (foundById) {
-          dbApi.updateRecipe(foundById.id, product_id, ingredient_id, cantidad_usada)
-          updated++
-        } else if (dup) {
-          dbApi.updateRecipe(dup.id, product_id, ingredient_id, cantidad_usada)
-          updated++
-        } else {
-          dbApi.createRecipe(product_id, ingredient_id, cantidad_usada)
-          created++
-        }
-      }
-      return { success: true, created, updated }
-    } catch (e: any) {
-      console.error('[main] importRecipes error', e && e.message)
-      return { success: false, error: e && e.message }
-    }
-  })
-
-  // import recipes reading recipes.csv from userData or repo path
-  ipcMain.handle('importRecipesFromFile', async () => {
-    try {
-      const userRecipes = path.join(userData, 'recipes.csv')
-      const repoRecipes = path.join(process.cwd(), 'recipes.csv')
-      const target = fs.existsSync(userRecipes) ? userRecipes : (fs.existsSync(repoRecipes) ? repoRecipes : null)
-      if (!target) return { success: false, error: 'recipes.csv not found' }
-      const txt = fs.readFileSync(target, 'utf8')
-      if (importRecipesFromText) {
-        return importRecipesFromText(txt)
-      }
-      return { success: false, error: 'no importer' }
-    } catch (e: any) {
-      console.error('[main] importRecipesFromFile error', e && e.message)
-      return { success: false, error: e && e.message }
-    }
-  })
   ipcMain.handle('exportStaff', () => {
     try {
       const staff = dbApi.getStaff() || []
@@ -747,7 +631,6 @@ app.whenReady().then(async () => {
         { name: 'tables', path: path.join(userData, 'tables.csv'), handler: null },
         { name: 'lots', path: path.join(userData, 'lots.csv'), handler: null },
         { name: 'inventory', path: path.join(userData, 'inventory.csv'), handler: null },
-        { name: 'recipes', path: path.join(userData, 'recipes.csv'), handler: null }
       ]
       const child = require('child_process')
       for (const f of files) {
@@ -1062,52 +945,6 @@ app.whenReady().then(async () => {
     return { success: true, created }
   }
 
-  // helper: import recipes from CSV text (product_id, ingredient_id, cantidad_usada)
-  function importRecipesFromText(csvText: string) {
-    const lines = csvText.replace(/\r/g, '').split('\n').map((l: string) => l.trim()).filter((l: string) => l.length)
-    if (lines.length < 2) return { success: false, error: 'no rows' }
-    const header = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''))
-    const rows = lines.slice(1)
-    const existing = dbApi.getRecipes ? dbApi.getRecipes() : []
-    let created = 0, updated = 0
-    for (const row of rows) {
-      const cols: string[] = []
-      let cur = '', inQ = false
-      for (let i = 0; i < row.length; i++) {
-        const ch = row[i]
-        if (ch === '"') { inQ = !inQ; continue }
-        if (ch === ',' && !inQ) { cols.push(cur); cur = ''; continue }
-        cur += ch
-      }
-      if (cur.length || row.endsWith(',')) cols.push(cur)
-      const obj: any = {}
-      for (let i = 0; i < header.length; i++) obj[header[i]] = (cols[i] || '').trim()
-      const id = obj.id ? Number(obj.id) : null
-      const product_id = obj.product_id ? Number(obj.product_id) : (obj.productId ? Number(obj.productId) : null)
-      const ingredient_id = obj.ingredient_id ? Number(obj.ingredient_id) : (obj.ingredientId ? Number(obj.ingredientId) : null)
-      const cantidad_usada = obj.cantidad_usada ? Number(String(obj.cantidad_usada).replace(/[^0-9.\-]/g, '')) : 0
-
-      if (!product_id || !ingredient_id) continue
-
-      const foundById = id ? existing.find((r: any) => Number(r.id) === Number(id)) : null
-      const dup = existing.find((r: any) => Number(r.product_id) === Number(product_id) && Number(r.ingredient_id) === Number(ingredient_id))
-      try {
-        if (foundById) {
-          dbApi.updateRecipe(foundById.id, product_id, ingredient_id, cantidad_usada)
-          updated++
-        } else if (dup) {
-          dbApi.updateRecipe(dup.id, product_id, ingredient_id, cantidad_usada)
-          updated++
-        } else {
-          dbApi.createRecipe(product_id, ingredient_id, cantidad_usada)
-          created++
-        }
-      } catch (e) {
-        // ignore per-row errors
-      }
-    }
-    return { success: true, created, updated }
-  }
     try {
       // attempt to initialize a serial scanner listener if available
       try {

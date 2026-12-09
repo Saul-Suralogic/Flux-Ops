@@ -56,12 +56,6 @@ export default function Reports({ allSales: sharedSales = [], salesLoaded = fals
       } catch (e) {
         setStaff([])
       }
-      try {
-        const rec = await (window as any).api.getRecipes()
-        setRecipes(rec || [])
-      } catch (e) {
-        setRecipes([])
-      }
     })()
   }, [])
 
@@ -76,7 +70,6 @@ export default function Reports({ allSales: sharedSales = [], salesLoaded = fals
 
   const [staff, setStaff] = useState<any[]>([])
   const [allSales, setAllSales] = useState<any[]>([])
-  const [recipes, setRecipes] = useState<any[]>([])
   const [products, setProducts] = useState<any[]>([])
   const [selectedStaff, setSelectedStaff] = useState<number | 'all'>('all')
   const [rangeStart, setRangeStart] = useState<string>('')
@@ -279,123 +272,6 @@ export default function Reports({ allSales: sharedSales = [], salesLoaded = fals
     return { labels: chartDataAll.labels || [], counts: chartDataAll.counts || [], revenue: chartDataAll.revenue || [] }
   }, [filtersActive, chartData, chartDataAll])
 
-  // compute ingredient consumption from sales using recipes
-  const consumptionFromSales = useMemo(() => {
-    // Always compute consumption from ALL sales (show totals even when filters are active)
-    const baseSales = allSales
-    if (!baseSales || !baseSales.length) return []
-    if (!recipes || !recipes.length) return []
-
-    const normalize = (v: any) => String(v || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[^a-z0-9 ]/gi, '').trim().toLowerCase()
-
-    const recipeMap: Record<string, any[]> = {}
-    for (const r of recipes) {
-      const pid = String(r.product_id || r.productId || '').trim()
-      if (pid) {
-        recipeMap[pid] = recipeMap[pid] || []
-        recipeMap[pid].push(r)
-      }
-      const pname = normalize(r.product || r.product_name || '')
-      if (pname) {
-        recipeMap[`name:${pname}`] = recipeMap[`name:${pname}`] || []
-        recipeMap[`name:${pname}`].push(r)
-      }
-    }
-
-    const ingMap: Record<string, { consumed: number; unidad?: string }> = {}
-    const missing = new Set<string>()
-
-    console.debug('consumptionFromSales: recipes=', recipes.length, 'baseSales=', baseSales.length, 'sampleSales=', baseSales.slice(0,5), 'sampleRecipes=', recipes.slice(0,5))
-
-    for (const s of baseSales) {
-      const qty = Number(s.cantidad || 1)
-      const pid = String(s.product_id || s.productId || '').trim()
-      let recipeLines: any[] = []
-
-      if (pid && recipeMap[pid]) recipeLines = recipeMap[pid]
-
-      if (!recipeLines.length) {
-        const prodName = normalize(s.product || s.product_nombre || s.productName || '')
-        if (prodName) recipeLines = recipeMap[`name:${prodName}`] || []
-        if (!recipeLines.length) missing.add(prodName || `#${pid || 'unknown'}`)
-      }
-
-      if (!recipeLines.length) {
-        const prodName = normalize(s.product || s.product_nombre || s.productName || '')
-        recipeLines = recipes.filter(r => {
-          const rid = String(r.product_id || r.productId || r.product || '').trim()
-          const rname = normalize(r.product || r.product_name || '')
-          return (rid && pid && rid === pid) || (rname && prodName && rname === prodName)
-        })
-        if (!recipeLines.length) missing.add(String(s.product || s.product_nombre || s.productName || pid || 'unknown'))
-      }
-
-      for (const rl of recipeLines) {
-        const name = rl.ingredient || rl.nombre || rl.ingr || rl.ingredient
-        const used = Number(rl.cantidad_usada || rl.cantidad || rl.amount || 0)
-        const unidad = rl.unidad || rl.unit || ''
-        if (!name) continue
-        ingMap[name] = ingMap[name] || { consumed: 0, unidad }
-        ingMap[name].consumed += used * qty
-      }
-    }
-
-    let items = Object.keys(ingMap).map(k => ({ nombre: k, consumed: ingMap[k].consumed, unidad: ingMap[k].unidad }))
-    if (!items.length) console.debug('consumptionFromSales: no ingredient matches found; missing products sample=', Array.from(missing).slice(0,10))
-
-    // Fallback: if aggregation failed and NO filters are active, try using precomputed `data.consumption` from backend reports
-    if (!items.length && !filtersActive && data && Array.isArray((data as any).consumption) && (data as any).consumption.length) {
-      console.debug('consumptionFromSales: falling back to data.consumption from backend', (data as any).consumption.slice(0,5))
-      const fallback = (data as any).consumption.map((it: any) => ({
-        nombre: it.nombre || it.name || it.ingredient || '',
-        consumed: Number(it.consumed ?? it.value ?? it.amount ?? it.qty ?? 0),
-        unidad: it.unidad || it.unit || ''
-      })).filter((it: any) => it.nombre)
-      if (fallback.length) {
-        items = fallback.sort((a:any,b:any) => Number(b.consumed||0) - Number(a.consumed||0))
-      }
-    }
-
-    return items.sort((a,b) => b.consumed - a.consumed)
-  }, [allSales, recipes, data])
-
-  // Match diagnostics: how many sales matched a recipe and which product keys are missing
-  const consumptionMatchInfo = useMemo(() => {
-    // Diagnostics should also reflect matching against ALL sales (consistency with consumption)
-    const baseSales = allSales
-    if (!baseSales || !baseSales.length) return { matched: 0, unmatchedProducts: [] }
-    if (!recipes || !recipes.length) return { matched: 0, unmatchedProducts: [] }
-
-    const normalize = (v: any) => String(v || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[^a-z0-9 ]/gi, '').trim().toLowerCase()
-    const recipeMap: Record<string, any[]> = {}
-    for (const r of recipes) {
-      const rawPid = r.product_id ?? r.productId ?? r.product
-      const pid = String(rawPid ?? '').trim()
-      if (pid && pid !== 'undefined' && pid !== 'null') {
-        recipeMap[pid] = recipeMap[pid] || []
-        recipeMap[pid].push(r)
-        const pidNum = Number(pid)
-        if (!Number.isNaN(pidNum)) recipeMap[String(pidNum)] = recipeMap[String(pidNum)] || []
-      }
-      const pname = normalize(r.product || r.product_name || '')
-      if (pname) recipeMap[`name:${pname}`] = recipeMap[`name:${pname}`] || []
-    }
-
-    let matched = 0
-    const missing = new Set<string>()
-    for (const s of baseSales) {
-      const pid = String(s.product_id ?? s.productId ?? s.product ?? '').trim()
-      let ok = false
-      if (pid && (recipeMap[pid] || recipeMap[String(Number(pid))])) ok = true
-      if (!ok) {
-        const prodName = normalize(s.product || s.product_nombre || s.productName || '')
-        if (prodName && recipeMap[`name:${prodName}`]) ok = true
-      }
-      if (ok) matched++
-      else missing.add(String(s.product || s.product_nombre || s.productName || s.product_id || s.productId || '#'))
-    }
-    return { matched, unmatchedProducts: Array.from(missing).slice(0,12) }
-  }, [allSales, recipes])
 
   // employee and product shares (pie charts)
   const employeeShare = useMemo(() => {
@@ -474,16 +350,6 @@ export default function Reports({ allSales: sharedSales = [], salesLoaded = fals
     return items[0] || null
   }, [filteredSales])
 
-  // Producto/ingrediente más usado según data.consumption
-  const topUsedProduct = useMemo(() => {
-    const list = consumptionFromSales || []
-    if (!list.length) return null
-    let top = list[0]
-    for (const it of list) {
-      if (Number(it.consumed || 0) > Number(top.consumed || 0)) top = it
-    }
-    return top
-  }, [consumptionFromSales])
 
   if (!data || !salesLoaded || !productsLoaded) return <div>Cargando reportes...</div>
 

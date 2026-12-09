@@ -2,7 +2,6 @@ import { contextBridge, ipcRenderer } from 'electron'
 
 contextBridge.exposeInMainWorld('api', {
   getProducts: () => ipcRenderer.invoke('getProducts'),
-  getRecipes: () => ipcRenderer.invoke('getRecipes'),
   getInventory: () => ipcRenderer.invoke('getInventory'),
   readInventoryCsv: () => ipcRenderer.invoke('readInventoryCsv'),
   // generic invoke wrapper for components that call api.invoke(action, ...args)
@@ -39,13 +38,8 @@ contextBridge.exposeInMainWorld('api', {
   getReports: () => ipcRenderer.invoke('getReports'),
   exportProducts: () => ipcRenderer.invoke('exportProducts'),
   importProducts: (csvText: string) => ipcRenderer.invoke('importProducts', csvText),
-  importRecipes: (csvText: string) => ipcRenderer.invoke('importRecipes', csvText),
-  importRecipesFromFile: () => ipcRenderer.invoke('importRecipesFromFile'),
-  exportRecipes: () => ipcRenderer.invoke('exportRecipes'),
   saveReportPdf: (html: string, filenameHint?: string) => ipcRenderer.invoke('saveReportPdf', html, filenameHint),
   printReport: (html: string) => ipcRenderer.invoke('printReport', html),
-  createRecipe: (productId: number, ingredientId: number, cantidad: number) => ipcRenderer.invoke('createRecipe', productId, ingredientId, cantidad),
-  deleteRecipe: (id: number) => ipcRenderer.invoke('deleteRecipe', id),
   importInventory: (csvText: string) => ipcRenderer.invoke('importInventory', csvText),
   exportInventory: () => ipcRenderer.invoke('exportInventory'),
   createIngredient: (nombre: string, unidad: string, stock_actual: number, stock_minimo: number) => ipcRenderer.invoke('createIngredient', nombre, unidad, stock_actual, stock_minimo),

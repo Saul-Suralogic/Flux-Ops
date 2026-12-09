@@ -1,4 +1,5 @@
 import { remainingStock, canSetQuantity, RetailVariant } from './retail_cart'
+import RetailCheckout from './components/RetailCheckout'
 import React, { useState, useEffect, useRef } from 'react'
 import './styles/theme.css'
 import Products from './components/Products'
@@ -187,6 +188,7 @@ export default function App() {
   }, [sharedProducts])
   
 
+  const [retailPayment,setRetailPayment]=useState<OrderItem[]|null>(null)
   const [showPaymentModal, setShowPaymentModal] = useState(false)
   const [fallbackShowPaymentModal, setFallbackShowPaymentModal] = useState(false)
   const [pendingTableId, setPendingTableId] = useState<number | null>(null)
@@ -780,6 +782,7 @@ export default function App() {
   }
 
   function requestCheckout(tableId?: number | null) {
+    if(retailMode===true){if(order.length&&order.every(i=>i.variant_id))setRetailPayment(order.map(i=>({...i})));return}
     if(retailMode!==false)return
     // initialize modal values
     setPendingTableId(tableId ?? null)
@@ -1429,13 +1432,14 @@ export default function App() {
 
         {tab !== 'Ventas' && tab !== 'Proveedores' && tab !== 'Corte' && tab !== 'Inventario' && tab !== 'Reporte Inventario' && (
           <aside className="pos-right panel">
-            <OrderPanel checkoutDisabled={retailMode!==false} limits={retailMode===true?Object.fromEntries(retailVariants.map(v=>['variant:'+v.id,v.stock_actual])):undefined} items={order} computedTotal={orderTotal} onChangeQty={handleChangeQty} onCheckout={requestCheckout} onCancel={() => { setOrder([]); setActiveOrderId(null) }} user={user} />
+            <OrderPanel checkoutDisabled={retailMode===null||!!retailPayment} limits={retailMode===true?Object.fromEntries(retailVariants.map(v=>['variant:'+v.id,v.stock_actual])):undefined} items={order} computedTotal={orderTotal} onChangeQty={handleChangeQty} onCheckout={requestCheckout} onCancel={() => { setOrder([]); setActiveOrderId(null) }} user={user} />
           </aside>
         )}
         </main>
 
         
         {showExportAuth && renderExportModal()}
+        {retailPayment && <RetailCheckout items={retailPayment} onClose={()=>setRetailPayment(null)} onSuccess={()=>{setOrder([]);setActiveOrderId(null);void refreshSharedProducts();void refreshSharedSales();setOrdersChangedAt(Date.now())}}/>}
         {showPaymentModal && renderPaymentModal()}
         {previewOrderForCheckout && renderCheckoutPreview()}
         {showDeliveryFeeModal && renderDeliveryFeeModal()}

@@ -1,0 +1,794 @@
+:root{
+  /* Design tokens - updated palette (Flux Ops) */
+  --primary: #F59A57; /* Primary Orange */
+  --bg: #F5F3F1; /* Background neutral */
+  --surface: #FFFFFF; /* Cards / surface */
+  --text: #2A2A2A; /* Primary text */
+  --muted: #7A7A7A; /* Secondary text */
+  --font-base: 16px;
+  --radius: 12px;
+  --card-bg: var(--surface);
+  --shadow: 0 6px 16px rgba(16,24,32,0.06);
+  --card-border: #E5E3E1; /* Neutral borders */
+  --muted-dark: #5b4f56;
+  --topbar-height: 64px;
+
+  /* Map legacy pink variables to primary orange to minimize edits elsewhere */
+  --pink-strong: var(--primary);
+  --pink-600: var(--primary);
+  --pink-300: rgba(245,154,87,0.18);
+  --pastel-green: #d6fff0;
+  --pastel-yellow: #fff5d6;
+
+  --price-badge-bg: rgba(245,154,87,0.12);
+  --price-badge-color: var(--primary);
+  /* secondary / accent colors (unchanged) */
+  --teal-500: #00bfa6;
+  --teal-400: #26d4b6;
+
+  /* topbar uses primary color */
+  --topbar-start: var(--primary);
+  --topbar-end: var(--primary);
+  /* sidebar: dark neutral */
+  --sidebar-bg: #2E2E33;
+  --sidebar-contrast: #3b3b40;
+  --sidebar-text: #ffffff;
+  --sidebar-width: 220px;
+  --accent-600: var(--primary);
+  --accent-500: var(--primary);
+
+  /* Functional states */
+  --success: #6FAE8D;
+  --warning: #F2B36F;
+  --muted-light: #E9E7E6;
+  --focus: rgba(245,154,87,0.22);
+  --heading-1: 28px;
+  --heading-2: 20px;
+}
+
+*{box-sizing:border-box}
+body,html,#root{height:100%;margin:0;background:var(--bg);color:var(--text);font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;font-size:var(--font-base)}
+
+.app-container{display:flex;flex-direction:column;height:100vh}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;min-height:var(--topbar-height);background:#F4F2F0;color:var(--text);border-bottom:none}
+.topbar h1{margin:0;font-size:18px}
+
+/* Brand (logo + name) */
+.topbar .brand{display:flex;align-items:center;gap:12px}
+.topbar .brand .logo{width:44px;height:44px;border-radius:10px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--primary);font-size:18px;box-shadow:0 4px 10px rgba(16,24,32,0.06);border:1px solid var(--card-border)}
+.topbar .brand .logo .topbar-logo-img{width:36px;height:36px;object-fit:contain;border-radius:6px;display:block}
+.topbar .brand .title{display:flex;flex-direction:column;line-height:1}
+.topbar .brand .title .name{font-weight:800;letter-spacing:0.2px;color:var(--text);font-size:var(--heading-2)}
+.topbar .brand .title .subtitle{font-size:12px;opacity:0.9;color:rgba(42,42,42,0.85);font-weight:600}
+
+/* Right-side meta (date, user, avatar) */
+.topbar .meta{display:flex;align-items:center;gap:12px;background:transparent;padding:6px 0;border-radius:14px}
+.topbar .meta{display:flex;align-items:center;gap:12px;background:transparent;padding:6px 0;border-radius:14px}
+.date-pill{font-size:13px;font-weight:700;color:var(--text);padding:8px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--card-border);box-shadow:0 6px 18px rgba(16,24,32,0.04)}
+
+/* white pill used for notification and admin grouping */
+.white-pill{display:flex;align-items:center;gap:8px;background:var(--surface);padding:6px 10px;border-radius:14px;border:1px solid var(--card-border);box-shadow:0 6px 18px rgba(16,24,32,0.04)}
+.notif-pill .icon-btn{font-size:18px;background:transparent;border:none}
+
+/* admin pill contents */
+.admin-pill .admin-text{font-weight:700;color:var(--muted);opacity:0.9}
+.admin-pill .avatar{width:34px;height:34px;border-radius:50%;background:var(--primary);color:white;display:flex;align-items:center;justify-content:center;font-weight:800}
+
+/* container for controls to the right of the date */
+.topbar .meta-controls{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.06);padding:6px 10px;border-radius:12px}
+.topbar .meta-controls .username-pill{padding:6px 10px;border-radius:10px;background:transparent;color:var(--text);font-weight:700}
+.topbar .meta-controls .small-red-box{width:18px;height:18px;border-radius:6px;background:#ff6b6b;border:1px solid rgba(0,0,0,0.06);box-shadow:0 2px 6px rgba(16,24,32,0.06)}
+.topbar .meta-controls .small-red-box:hover{transform:translateY(-1px)}
+.topbar .meta-controls .btn.ghost{background:transparent;border:1px solid rgba(0,0,0,0.06);color:var(--text)}
+.topbar .meta-controls .btn.ghost:hover{background:rgba(0,0,0,0.02)}
+
+/* Pequeño botón rojo sutil en la esquina superior derecha */
+.topbar .small-red-box{
+  width:18px;
+  height:18px;
+  background:rgba(255,82,82,0.98);
+  border-radius:6px;
+  border:1px solid rgba(255,255,255,0.18);
+  box-shadow:0 2px 6px rgba(0,0,0,0.12);
+  cursor:pointer;
+  padding:0;
+  transition:transform .12s ease, box-shadow .12s ease;
+}
+.topbar .small-red-box:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(0,0,0,0.14)}
+.topbar .small-red-box:active{transform:translateY(0)}
+
+.layout{display:flex;gap:16px;padding:16px;flex:1}
+.left{flex:1;min-width:0}
+.right{width:380px;flex:0 0 380px}
+
+.panel{background:var(--surface);border-radius:14px;padding:18px;box-shadow:0 12px 30px rgba(16,24,32,0.08);border:1px solid var(--card-border);overflow:hidden}
+
+/* Panels in POS view (Productos y Orden Actual) use surface background */
+.pos-left.panel, .pos-right.panel { background: var(--surface); }
+
+/* Panel header used for Productos and similar cards */
+.panel-header{display:flex;align-items:center;padding:12px 16px;border-radius:10px 10px 8px 8px;background:linear-gradient(90deg, rgba(245,154,87,0.95), var(--primary));color:white;font-weight:700;box-shadow:0 6px 18px rgba(16,24,32,0.04);margin-bottom:14px}
+.panel-header strong{font-size:15px}
+
+/* Order panel header (specific) */
+.order-header{padding:10px 14px;border-radius:10px 10px 0 0;background:linear-gradient(90deg, rgba(245,154,87,0.95), var(--primary));color:white;font-weight:800;box-shadow:0 6px 18px rgba(16,24,32,0.04);margin-bottom:8px;display:flex;align-items:center;justify-content:center;text-align:center}
+.order-header strong{font-size:15px}
+
+/* Make panels' inner content visually separated from header */
+.panel > .panel-header + *{margin-top:6px}
+.panel .order-list, .panel .pos-area, .panel .product-grid{background:transparent}
+
+/* Empty order state: center message vertically and horizontally */
+.order-list-empty{display:flex;align-items:center;justify-content:center;padding:20px}
+.order-list-empty .empty-msg{color:var(--muted);opacity:0.9;font-size:16px;text-align:center}
+
+/* Ensure the order panel footer stays inside the panel and buttons don't overflow */
+.order-panel{display:flex;flex-direction:column;overflow:hidden}
+.order-panel .order-list{min-height:0} /* allow flex scrolling */
+.order-panel .order-footer{flex:0 0 auto;padding-top:12px;border-top:1px solid rgba(16,24,32,0.04);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.order-panel .order-total{white-space:nowrap}
+.order-panel .order-actions{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
+.order-panel .order-actions .btn{white-space:nowrap;box-sizing:border-box}
+.order-panel .order-actions .btn.primary{background:var(--primary);border-color:transparent;color:white}
+.order-panel .order-actions .btn.ghost{background:transparent;border:1px solid rgba(0,0,0,0.06)}
+
+/* Make sure buttons fit within panel rounded corners */
+.order-panel .order-footer .btn{padding:8px 12px;border-radius:10px}
+
+/* Search input styling for Productos */
+.product-search{padding:8px 12px;border:1px solid var(--card-border);border-radius:10px;background:transparent;color:var(--muted);transition:box-shadow .12s ease,border-color .12s ease}
+.product-search:focus{outline:none;border-color:var(--primary);box-shadow:0 6px 18px rgba(245,154,87,0.08)}
+.product-search::placeholder{color:rgba(42,42,42,0.45)}
+
+/* Category chips */
+.chip{background:transparent;border:1px solid rgba(16,24,32,0.04);padding:6px 10px;border-radius:999px;color:var(--muted);cursor:pointer;font-weight:700}
+.chip.active{background:linear-gradient(90deg,var(--primary),#e77a3f);color:white;box-shadow:0 8px 20px rgba(16,24,32,0.06);border-color:transparent}
+.chip:focus{outline:none}
+
+/* Panel body used when header is present */
+.panel .panel-body{padding:6px 0}
+.panel .panel-body > div{margin-bottom:6px}
+
+/* POS layout */
+.pos-main{display:flex;gap:16px;padding:16px;height:calc(100vh - 72px)}
+.pos-left{flex:1;display:flex;flex-direction:column}
+.pos-right{width:420px;display:flex;flex-direction:column}
+.pos-controls{display:flex;gap:8px;margin-bottom:12px}
+.tab-btn{padding:8px 10px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);background:white;cursor:pointer}
+.tab-btn.active{background:linear-gradient(90deg,var(--teal-400),var(--pink-300));border-color:rgba(245,154,87,0.12);color:var(--muted-dark)}
+.pos-area{flex:1;overflow:auto}
+
+.product-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+
+.order-panel{display:flex;flex-direction:column;gap:12px;height:100%}
+.order-header{padding-bottom:6px}
+.order-list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.order-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--card-bg);box-shadow:0 10px 24px rgba(16,24,32,0.06);border:1px solid var(--card-border);min-height:64px;transition:transform .18s ease,box-shadow .18s ease}
+.order-row:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(16,24,32,0.12)}
+.order-thumb img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid rgba(0,0,0,0.04)}
+.thumb-placeholder{width:64px;height:64px;border-radius:10px;background:linear-gradient(180deg,#f6f6f6,#ffffff)}
+.order-meta{flex:1}
+.order-name{font-weight:700}
+.order-price{font-size:13px;color:var(--muted)}
+.order-qty{display:flex;align-items:center;gap:6px}
+.order-qty button{width:28px;height:28px;border-radius:6px;border:none;background:var(--teal-400);cursor:pointer;color:white}
+.qty-val{min-width:28px;text-align:center}
+
+/* small trash button for each order row */
+.order-row .remove-btn{background:transparent;border:none;color:var(--muted-dark);cursor:pointer;padding:4px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px}
+.order-row .remove-btn svg{color:var(--muted-dark);width:14px;height:14px}
+.order-row .remove-btn:hover{background:rgba(255,82,82,0.08);box-shadow:0 6px 14px rgba(255,82,82,0.06);border-radius:8px}
+
+/* Constrain item image to avoid oversized artwork */
+
+.order-row > div.w-14, .order-row > .w-14{width:50px !important;height:50px !important;flex:0 0 50px}
+.order-row img{width:100% !important;height:100% !important;object-fit:cover;border-radius:6px}
+.order-row .font-bold{font-size:14px}
+.order-row .px-3.py-1{padding:4px 8px;font-size:14px}
+
+/* Tweak quantity buttons */
+.order-row .w-8.h-8, .order-row button.w-8{width:28px;height:28px}
+.order-row .min-w-[28px]{min-width:22px}
+
+/* Styles to match compact OrderPanel fragment */
+.order-panel{display:flex;flex-direction:column;height:100%}
+.order-panel .panel-header{background:linear-gradient(90deg,var(--primary),#e77a3f);color:white;padding:10px;border-radius:10px 10px 0 0;font-weight:800;display:flex;align-items:center;justify-content:center}
+.order-panel .panel-header strong{margin:0}
+.order-panel .order-list{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.order-row{background:var(--surface);border-radius:12px;padding:10px 12px;align-items:center;display:flex;gap:12px}
+.product-card{top:-6px}
+.order-row{position:relative;top:-6px}
+.order-thumb{width:56px;height:56px;flex:0 0 56px;border-radius:8px;overflow:hidden;background:var(--muted-light);display:flex;align-items:center;justify-content:center;border:1px solid rgba(0,0,0,0.03)}
+.thumb-placeholder{width:100%;height:100%;background:linear-gradient(180deg,#fff,#fafafa);border-radius:8px}
+.order-meta{flex:1;display:flex;flex-direction:column;justify-content:center}
+.order-name{font-weight:700;font-size:13px;color:var(--text)}
+.order-price{font-size:12px;color:var(--muted)}
+.order-qty{display:flex;align-items:center;gap:6px}
+.order-qty button{width:24px;height:24px;border-radius:6px;border:none;background:var(--muted-light);cursor:pointer}
+.qty-val{min-width:20px;text-align:center}
+.order-row .remove-btn:hover{background:rgba(245,154,87,0.06);color:var(--primary)}
+
+/* small price pill inside order row */
+.order-row .price-pill{background:linear-gradient(90deg, rgba(245,154,87,0.12), rgba(231,122,63,0.12));color:var(--price-badge-color);padding:8px 12px;border-radius:999px;font-weight:800;box-shadow:0 8px 20px rgba(245,154,87,0.08);font-size:13px}
+.order-footer{display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px dashed rgba(0,0,0,0.04)}
+.order-actions{display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;border:1px solid rgba(0,0,0,0.06);cursor:pointer;font-weight:800;background:transparent;color:var(--muted-dark);transition:transform .14s ease,box-shadow .14s ease,background .12s ease,opacity .12s ease;box-shadow:0 6px 18px rgba(16,24,32,0.04)}
+.btn.primary{background:linear-gradient(90deg,var(--primary),#e77a3f);color:white;border:none;box-shadow:0 14px 36px rgba(231,122,63,0.12)}
+.btn.primary:hover{transform:translateY(-3px);box-shadow:0 20px 48px rgba(231,122,63,0.16)}
+.btn.ghost{background:rgba(255,255,255,0.96);border:1px solid rgba(0,0,0,0.06);color:var(--muted-dark)}
+.btn.ghost:hover{background:rgba(245,245,245,0.9);transform:translateY(-1px)}
+.btn.small{padding:6px 10px;border-radius:10px;font-size:13px}
+
+/* Corte (cierre de caja) styles */
+.corte .recipes-header{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px}
+.corte .recipes-header h3{margin:0;font-size:20px;font-weight:900;color:var(--text)}
+.corte .recipes-controls{display:flex;gap:12px;align-items:center}
+.corte .recipes-controls input[type="date"]{padding:8px 12px;border-radius:10px;border:1px solid var(--card-border);background:transparent}
+.corte .summary-cards{display:flex;gap:12px;margin-top:20px;margin-bottom:12px}
+.corte .summary-card{flex:1;padding:14px;border-radius:12px;background:linear-gradient(180deg, #fff, #fff);box-shadow:var(--shadow);border:1px solid var(--card-border)}
+.corte .summary-card .label{font-size:13px;color:var(--muted);font-weight:700}
+.corte .summary-card .value{font-size:20px;font-weight:900;color:var(--text);margin-top:6px}
+.corte .products-list{display:flex;flex-direction:column;gap:8px}
+.corte table{width:100%;border-collapse:collapse}
+.corte table thead th{font-size:13px;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid rgba(0,0,0,0.06)}
+.corte table tbody td{padding:8px 10px;border-bottom:1px solid rgba(0,0,0,0.03)}
+.corte .small-muted{color:var(--muted);padding:12px}
+.corte .products-list .product-row{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:linear-gradient(180deg,#fff,#fff);border:1px solid rgba(0,0,0,0.03)}
+
+@media (max-width:900px){
+  .corte .summary-cards{flex-direction:column}
+}
+
+/* Recipes demo */
+.recipes-demo{display:flex;flex-direction:column;gap:18px}
+.recipes-hero{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;padding:24px;background:
+  radial-gradient(circle at top left, rgba(245,154,87,0.20), transparent 34%),
+  linear-gradient(135deg, #fff6ee 0%, #fffdfa 52%, #f8f4ef 100%)}
+.recipes-kicker,.recipes-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#a56434}
+.recipes-hero h2{margin:8px 0 10px;font-size:32px;line-height:1.05;color:#3d2b22;max-width:620px}
+.recipes-hero p{margin:0;max-width:640px;color:#725f56;line-height:1.6}
+.recipes-hero-metrics{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.recipes-metric-card{min-width:132px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,0.78);border:1px solid rgba(165,100,52,0.10);box-shadow:0 12px 24px rgba(61,43,34,0.06)}
+.recipes-metric-card strong{display:block;font-size:24px;color:#3d2b22}
+.recipes-metric-card span{display:block;margin-top:4px;color:#7d685d;font-size:13px;font-weight:700}
+.recipes-hero-preview{display:flex;flex-direction:column;justify-content:flex-end;gap:12px}
+.recipes-preview-card{padding:18px;border-radius:18px;background:#2f2d33;color:#fff;box-shadow:0 18px 36px rgba(24,24,28,0.14)}
+.recipes-preview-card span{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,0.66)}
+.recipes-preview-card strong{display:block;margin-top:10px;font-size:20px;line-height:1.2}
+.recipes-preview-card-main{background:linear-gradient(135deg, #302f35 0%, #4c392f 100%)}
+
+.recipes-workbench{display:grid;grid-template-columns:380px 1fr;gap:18px;min-height:560px}
+.recipes-sidebar,.recipes-detail{padding:22px}
+.recipes-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.recipes-section-head h3{margin:6px 0 0;font-size:24px;color:#2f2824}
+.recipes-search{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--card-border);background:#fcfbfa;color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,0.7)}
+.recipes-search:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 4px rgba(245,154,87,0.14)}
+.recipes-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.recipes-list-item{width:100%;padding:16px;border:none;border-radius:18px;background:linear-gradient(180deg,#fff,#fbf8f5);border:1px solid rgba(42,42,42,0.06);text-align:left;cursor:pointer;box-shadow:0 8px 20px rgba(16,24,32,0.05);transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease}
+.recipes-list-item:hover{transform:translateY(-2px);box-shadow:0 14px 28px rgba(16,24,32,0.08)}
+.recipes-list-item.active{border-color:rgba(245,154,87,0.45);box-shadow:0 16px 34px rgba(245,154,87,0.16);background:linear-gradient(180deg,#fff8f2,#fff)}
+.recipes-list-item-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.recipes-state,.recipes-category-chip{display:inline-flex;align-items:center;padding:6px 10px;border-radius:999px;font-size:11px;font-weight:800}
+.recipes-state.is-active{background:rgba(111,174,141,0.16);color:#3c7f5a}
+.recipes-state.is-draft{background:rgba(242,179,111,0.20);color:#9a5d18}
+.recipes-category-chip{background:#f3ece6;color:#7b6458}
+.recipes-list-item strong{display:block;font-size:18px;color:#2f2824}
+.recipes-list-item span{display:block;margin-top:4px;color:#7a6a61}
+.recipes-list-item-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.recipes-list-item-meta small{padding:6px 8px;border-radius:10px;background:#f6f2ef;color:#675a53;font-weight:700}
+.recipes-empty-state{padding:18px;border-radius:16px;background:#faf7f4;color:#7a6a61;border:1px dashed rgba(42,42,42,0.10)}
+
+.recipes-section-head-detail{margin-bottom:18px}
+.recipes-detail-actions{display:flex;gap:10px;flex-wrap:wrap}
+.recipes-summary-grid{display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:12px;margin-bottom:18px}
+.recipes-summary-card{padding:16px;border-radius:16px;background:linear-gradient(180deg,#fff,#fbf7f3);border:1px solid rgba(42,42,42,0.06)}
+.recipes-summary-card span{display:block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#8b776c}
+.recipes-summary-card strong{display:block;margin-top:8px;font-size:24px;color:#2f2824}
+
+.recipes-detail-layout{display:grid;grid-template-columns:1.35fr .8fr;gap:16px}
+.recipes-ingredients-card,.recipes-notes-card{padding:18px;border-radius:18px;background:linear-gradient(180deg,#fff,#fbf8f5);border:1px solid rgba(42,42,42,0.06)}
+.recipes-subhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.recipes-subhead h4{margin:0;font-size:20px;color:#2f2824}
+.recipes-subhead span{font-size:12px;font-weight:800;color:#8b776c;text-transform:uppercase;letter-spacing:.05em}
+.recipes-ingredient-table{display:flex;flex-direction:column;gap:10px}
+.recipes-ingredient-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border-radius:14px;background:#fff;border:1px solid rgba(42,42,42,0.05)}
+.recipes-ingredient-row strong{display:block;color:#2f2824}
+.recipes-ingredient-row span{display:block;margin-top:4px;color:#77675e;font-size:13px}
+.recipes-ingredient-values{text-align:right;min-width:96px}
+.recipes-ingredient-values span{margin-top:0;font-weight:700;color:#675a53}
+.recipes-ingredient-values strong{margin-top:6px;font-size:18px}
+
+.recipes-notes-card p{margin:0;color:#725f56;line-height:1.7}
+.recipes-next-steps{display:grid;gap:10px;margin-top:18px}
+.recipes-next-steps div{padding:14px;border-radius:14px;background:#fff;border:1px solid rgba(42,42,42,0.05)}
+.recipes-next-steps span{display:block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#8b776c}
+.recipes-next-steps strong{display:block;margin-top:6px;font-size:17px;color:#2f2824}
+
+@media (max-width:1100px){
+  .recipes-hero,
+  .recipes-workbench,
+  .recipes-detail-layout{grid-template-columns:1fr}
+}
+
+@media (max-width:700px){
+  .recipes-hero h2{font-size:26px}
+  .recipes-summary-grid{grid-template-columns:1fr}
+  .recipes-sidebar,.recipes-detail,.recipes-hero{padding:18px}
+}
+
+.btn.danger{background:linear-gradient(90deg,#ff7b7b,#ff5a5a);color:white;border:none;box-shadow:0 10px 28px rgba(255,90,90,0.12)}
+.btn:disabled{opacity:0.6;cursor:not-allowed;transform:none;box-shadow:none}
+.btn:focus{outline:none;box-shadow:0 0 0 6px var(--focus)}
+.btn .icon{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px}
+
+/* Small variants */
+.btn.small{padding:6px 10px;border-radius:8px}
+.btn.danger{background:#fff0f0;border:1px solid rgba(255,0,0,0.08);color:crimson}
+
+.product-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+
+/* Sidebar navigation */
+.main-with-sidebar{display:flex;flex:1;height:calc(100vh - 72px)}
+.sidebar{width:var(--sidebar-width);background:var(--sidebar-bg);color:var(--sidebar-text);padding:18px 14px;display:flex;flex-direction:column;gap:16px;border-right:1px solid rgba(16,24,32,0.04)}
+
+/* Make sidebar full-height and pin to the left; push topbar and content to the right */
+.sidebar{position:fixed;left:0;top:0;bottom:0;height:100vh;z-index:40}
+.topbar{margin-left:var(--sidebar-width)}
+.main-with-sidebar{margin-left:var(--sidebar-width)}
+.sidebar .brand-compact{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;padding:8px 8px}
+.sidebar .brand-compact .logo{width:40px;height:40px;border-radius:8px;background:var(--pink-strong);display:flex;align-items:center;justify-content:center;font-weight:800;color:white}
+.logo-fallback{width:36px;height:36px;border-radius:8px;background:white;color:var(--pink-strong);display:flex;align-items:center;justify-content:center;font-weight:800}
+.topbar .brand .logo .logo-fallback{width:36px;height:36px;border-radius:6px;background:white;color:var(--pink-strong);display:flex;align-items:center;justify-content:center;font-weight:800}
+.sidebar .brand-compact .logo .sidebar-logo-img{width:100%;height:100%;object-fit:contain;border-radius:6px;display:block}
+.sidebar .brand-compact .sidebar-brand{display:flex;align-items:center;justify-content:center;flex-direction:column;width:100%;margin-top:4px}
+.sidebar .brand-compact .sidebar-icon{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.sidebar .brand-compact .sidebar-title{color:var(--sidebar-text);font-weight:900;font-size:20px;letter-spacing:0.2px;text-transform:none;text-align:center;line-height:1;margin:0;padding:4px 4px;text-shadow:0 2px 0 rgba(0,0,0,0.12)}
+/* Ensure any img placed inside .sidebar-icon fits the 40x40 box */
+.sidebar .brand-compact .sidebar-icon img{width:100%;height:100%;object-fit:contain;border-radius:6px;display:block}
+.sidebar .nav{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.sidebar .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;color:var(--sidebar-text);cursor:pointer;transition:all .14s cubic-bezier(.2,.9,.3,1);border:1px solid transparent;background:transparent;height:54px}
+.sidebar .nav-item .nav-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:transparent;color:rgba(255,255,255,0.95);flex:0 0 48px;font-size:20px}
+.sidebar .nav-item:hover{background:rgba(255,255,255,0.03);transform:none}
+.sidebar .nav-item:focus{outline:2px solid rgba(245,154,87,0.12);outline-offset:3px}
+.sidebar .nav-item.active{background:linear-gradient(90deg,var(--primary), #e77a3f);box-shadow:0 8px 24px rgba(16,24,32,0.12);color:white;border-color:transparent}
+.sidebar .nav-item.active .nav-icon{background:rgba(255,255,255,0.06);color:white}
+.sidebar .nav-item .label{font-weight:800;color:#ffffff;font-size:12px}
+.sidebar .nav-item .sub{font-size:12px;opacity:0.85}
+
+/* Sidebar footer: small social icons and copyright */
+.sidebar-footer{
+  margin-top: auto;
+  padding: 6px 16px 12px 16px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  position:relative; /* allow absolute positioning of copy */
+}
+.sidebar-copy{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:12px; /* place the copyright closer to the bottom */
+  text-align:center;
+  font-size:12px;
+  color: rgba(255,255,255,0.72);
+  opacity:0.95;
+  margin:0;
+}
+
+/* Apply brand text color to key labels and headings for visibility */
+.sidebar .nav-item .label{color:#ffffff}
+
+/* Force important UI text to white for contrast where requested (excluding topbar title/subtitle)
+   Topbar title/subtitle use dark text for brand preference */
+map-title,
+table-card .meta .name,
+panel-header strong,
+order-header strong,
+sidebar .nav-item .label {
+  color: #efe7e7;
+}
+
+/* Active tab: stronger white + subtle glow/outline to remarcado */
+.sidebar .nav-item.active .label{color:#efe7e7;font-weight:900}
+.panel-header strong, .order-header strong{color:#efe7e7}
+.product-card .product-name{color:#A96C74}
+.order-row .order-name{color:#A96C74}
+
+/* Fly-to-order animation image */
+.fly-img{position:fixed;z-index:1200;pointer-events:none;border-radius:8px;box-shadow:0 10px 30px rgba(16,24,32,0.18);transition:transform .65s cubic-bezier(.2,.9,.3,1),opacity .65s ease}
+
+/* Topbar username pill (show admin) uses white for contrast */
+.topbar .meta-controls .username-pill{color:#efe7e7;font-weight:800}
+
+/* --- Aesthetic refinements for cards, headers and buttons --- */
+/* These rules override prior styles to deliver a softer, modern look */
+.panel{
+  border-radius:18px;
+  background: linear-gradient(180deg,#ffffff 0%, #fffdfc 100%);
+  border: 1px solid rgba(220,214,210,0.6);
+  padding:20px;
+}
+
+.corte .summary-cards{
+  display:flex;
+  gap:12px;
+  margin-top:20px;
+  margin-bottom:12px;
+  flex-wrap:wrap;
+}
+.corte .summary-card{
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02));
+  border-radius:10px;
+  padding:12px 14px;
+  min-width:180px;
+  box-shadow: var(--shadow-sm);
+}
+.corte .summary-card .label{font-size:12px;color:var(--muted-dark);}
+.corte .summary-card .value{font-size:18px;font-weight:900;margin-top:4px}
+.corte .products-list{display:flex;flex-direction:column;gap:8px}
+.corte .product-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed rgba(0,0,0,0.03)}
+.corte .corte-table{width:100%;border-collapse:collapse}
+.corte .corte-table thead{background:linear-gradient(90deg,rgba(0,0,0,0.03),rgba(0,0,0,0));position:sticky;top:0;z-index:2}
+.corte .corte-table{width:100%;border-collapse:collapse;table-layout:fixed}
+.corte .corte-table th,.corte .corte-table td{padding:10px 12px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.corte .corte-table tbody tr:nth-child(odd){background:linear-gradient(90deg,rgba(0,0,0,0.01),transparent)}
+.corte .corte-table tbody tr:hover{background:rgba(0,0,0,0.02)}
+
+@media print{
+  .corte .panel-header, .corte .summary-cards { page-break-inside: avoid }
+}
+
+.panel-header{
+  background: linear-gradient(90deg, rgba(245,154,87,1), rgba(231,122,63,1));
+  box-shadow: inset 0 -6px 18px rgba(0,0,0,0.04), 0 8px 20px rgba(231,122,63,0.06);
+  padding:14px 18px;
+  border-radius:12px;
+  font-size:16px;
+  letter-spacing:0.6px;
+  align-items:center;
+  justify-content:center;
+}
+
+.panel-header strong, .order-header strong{font-size:16px}
+
+.panel > .panel-header + *{margin-top:12px}
+
+/* Card content background to separate from header */
+.panel .card-content{background:transparent;padding:12px;border-radius:12px}
+
+/* Order rows: softer lift and accent */
+.order-row{border-left:4px solid rgba(245,154,87,0.08);background:linear-gradient(180deg,#ffffff,#fbfbfb);padding:12px;border-radius:12px;box-shadow:0 12px 30px rgba(16,24,32,0.04);transition:transform .18s ease,box-shadow .18s ease}
+.order-row:hover{transform:translateY(-6px);box-shadow:0 20px 48px rgba(16,24,32,0.10)}
+
+.order-thumb{width:64px;height:64px;flex:0 0 64px;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid rgba(0,0,0,0.03);background:linear-gradient(180deg,#fff,#fafafa)}
+.order-thumb img{width:100%;height:100%;object-fit:cover}
+
+.order-name{font-weight:800;font-size:15px;color:#111;margin-bottom:4px}
+.order-price{font-weight:900;font-size:18px;color:#222}
+
+.order-meta .muted{color:#6b6b6b;font-size:13px}
+
+.order-row .price-pill{background:linear-gradient(90deg, rgba(245,154,87,1), rgba(231,122,63,1));color:white;padding:8px 12px;border-radius:999px;font-weight:800;box-shadow:0 10px 24px rgba(231,122,63,0.10)}
+
+/* Buttons */
+.btn{border-radius:12px;padding:10px 14px;border:1px solid rgba(0,0,0,0.04);transition:transform .12s ease,box-shadow .12s ease}
+.btn.primary{background:linear-gradient(90deg,var(--primary),#e77a3f);color:white;border:none;box-shadow:0 10px 26px rgba(245,154,87,0.12)}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(245,154,87,0.16)}
+.btn.ghost{background:transparent;border:1px solid rgba(0,0,0,0.06);color:var(--muted-dark)}
+
+/* Slightly larger spacing for product table headers inside orders */
+.order-list table thead th{font-size:16px;padding:12px 8px;color:#222}
+.order-list table td{padding:10px 8px}
+
+/* Subtle scrollbar styling for panels */
+.panel::-webkit-scrollbar, .order-list::-webkit-scrollbar{height:8px;width:8px}
+.panel::-webkit-scrollbar-thumb, .order-list::-webkit-scrollbar-thumb{background:rgba(0,0,0,0.06);border-radius:8px}
+
+/* Responsive tweaks */
+@media (max-width: 900px){
+  .order-row{flex-direction:column;align-items:flex-start}
+  .order-thumb{width:56px;height:56px}
+}
+
+/* Ensure main pos area takes remaining space */
+.pos-main{flex:1;display:flex;gap:16px;padding:16px;height:100%}
+
+/* Nudge POS panels slightly up to better align with mock */
+.pos-main .panel { transform: translateY(-16px); }
+
+/* Product card styles */
+.product-card{position:relative;overflow:visible;border-radius:16px;background:var(--surface);box-shadow:0 12px 30px rgba(43,43,43,0.07);cursor:pointer;display:flex;flex-direction:column;transition:transform .18s ease,box-shadow .18s ease;border:1px solid rgba(16,24,32,0.06)}
+.product-card .product-thumb{width:100%;height:140px;overflow:hidden;background:linear-gradient(180deg,#ffffff,#fffaf6);display:flex;align-items:center;justify-content:center;border-top-left-radius:16px;border-top-right-radius:16px}
+.product-card .product-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.product-card .product-thumb-inner{width:120px;height:96px;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#fff,#fff6fb);display:flex;align-items:center;justify-content:center;border:1px solid rgba(0,0,0,0.03)}
+.product-card .product-info{padding:12px 14px 56px;display:flex;flex-direction:column;align-items:center;gap:6px;background:rgba(255,255,255,0.9);margin-top:auto;width:100%;border-bottom-left-radius:16px;border-bottom-right-radius:16px}
+.product-card .product-name{font-weight:800;font-size:16px;text-align:center;color:var(--text);margin:8px 0 6px 0}
+.product-card .product-price{display:none}
+.product-card:hover{transform:translateY(-6px);box-shadow:0 30px 70px rgba(43,43,43,0.14)}
+
+/* price badge centered near bottom of card */
+.product-card .product-price-badge{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;background:var(--price-badge-bg);padding:6px 12px;border-radius:999px;font-weight:800;color:var(--price-badge-color);box-shadow:0 8px 22px rgba(245,154,87,0.12);border:1px solid rgba(245,154,87,0.06);z-index:3;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1}
+
+/* Make grid denser on wide screens */
+@media(min-width:1100px){
+  .product-grid{grid-template-columns:repeat(3,1fr)}
+}
+
+/* Login page */
+.login-page{position:relative;height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:24px}
+.login-backdrop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.login-logo{width:110%;height:110%;background-repeat:no-repeat;background-position:center;background-size:contain;opacity:0.06}
+.login-card{position:relative;z-index:2;width:380px;border-radius:12px;padding:22px;box-shadow:0 18px 40px rgba(16,24,32,0.08);background:var(--surface);border:1px solid var(--card-border)}
+.login-title{margin:0 0 12px 0;font-size:18px;font-weight:800;color:var(--text)}
+.form-input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--card-border);background:var(--surface);font-size:15px}
+.form-input:focus{outline:3px solid var(--focus);outline-offset:2px}
+.field{margin-bottom:12px}
+.form-error{color:#c0392b;margin-bottom:8px}
+
+/* Plus button style */
+.product-card .add-btn{
+  position:absolute;right:10px;bottom:10px;width:44px;height:44px;border-radius:50%;border:none;background:linear-gradient(180deg,var(--primary),#e77a3f);color:white;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 14px rgba(245,154,87,0.18);cursor:pointer}
+.product-card .add-btn:active{transform:scale(0.96)}
+
+/* Flying image (created dynamically) */
+.fly-img{position:fixed;pointer-events:none;border-radius:8px;z-index:9999;transition:transform 600ms cubic-bezier(.2,.9,.3,1),opacity 600ms}
+
+
+.big-button{display:flex;align-items:center;justify-content:center;padding:18px 12px;border-radius:12px;border:none;font-size:18px;font-weight:600;color:white;cursor:pointer;box-shadow:var(--shadow);transition:transform .08s ease, box-shadow .12s ease}
+.big-button:active{transform:translateY(1px)}
+.big-button.ghost{background:transparent;color:var(--pink-strong);border:2px solid rgba(255,45,149,0.12)}
+.big-button.pink{background:var(--pink-strong)}
+.big-button.pink-600{background:var(--pink-600)}
+.status-low{color:crimson;font-weight:700}
+
+.inventory-table{width:100%;border-collapse:collapse}
+.inventory-table th, .inventory-table td{padding:8px;text-align:left}
+
+/* Actions column styling for inventory rows */
+.inventory-table td.actions{text-align:right}
+.row-actions{display:flex;gap:8px;justify-content:flex-end;padding-right:8px;align-items:center}
+.btn.small{padding:6px 8px;font-size:13px;border-radius:8px}
+.btn.danger{background:#fff0f0;border:1px solid rgba(255,0,0,0.08);color:crimson}
+.btn.ghost.small{background:transparent;border:1px solid rgba(0,0,0,0.08);color:var(--text)}
+
+/* Compact buttons specific to Recipes view to avoid crowding */
+.recipes .row-actions{gap:12px;padding-right:10px}
+.recipes .btn.small{padding:4px 8px;font-size:12px;border-radius:6px;min-height:28px}
+.recipes .btn.small.danger{padding:4px 10px}
+.recipes ul li{align-items:center;margin-bottom:10px}
+
+/* Reduce fonts by ~2px specifically for the Recipes view */
+.recipes{font-size:14px}
+.recipes .panel-header strong{font-size:13px}
+.recipes .product-card .product-name{font-size:14px}
+.recipes .product-card .product-info{padding:10px 12px}
+
+@media (max-width:700px){
+  .layout{flex-direction:column}
+  .right{width:100%}
+  .product-grid{grid-template-columns:repeat(2,1fr)}
+}
+
+/* Modal for recipe */
+.modal-backdrop{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;z-index:1200}
+.modal{background:var(--surface);padding:12px;border-radius:10px;min-width:280px;max-width:520px;box-shadow:var(--shadow);border:1px solid var(--card-border)}
+.modal-header{display:flex;align-items:center;justify-content:center;margin-bottom:6px;position:relative}
+.modal-body{max-height:50vh;overflow:auto;font-size:13px}
+
+/* Larger modal variant for mixed payments to avoid internal scrolling */
+.modal.modal-large{min-width:520px;max-width:1000px;width:min(880px,95%);min-height:90vh}
+.modal.modal-large .modal-body{max-height:calc(100vh - 120px);overflow-y:auto;overflow-x:hidden}
+/* compact table inside modal */
+.modal table{font-size:13px}
+.modal thead th{font-weight:800;color:var(--muted-dark)}
+.modal td, .modal th{padding:8px 10px}
+.close-btn{border:none;background:transparent;cursor:pointer;padding:6px 8px;border-radius:6px;position:absolute;right:8px;top:6px}
+
+/* Inventory UX improvements */
+.low-stock-banner{background:linear-gradient(90deg,#fff5d6,#fff1cc);border:1px solid rgba(255,180,0,0.12);padding:10px 12px;border-radius:10px;margin-bottom:12px;color:#6b4a00;display:flex;align-items:center;gap:8px}
+.low-stock-banner strong{font-weight:700}
+.inventory-table tr.low{background:linear-gradient(180deg,rgba(255,230,200,0.4),transparent)}
+.lot-row{display:flex;align-items:center;gap:12px;padding:8px;border-radius:8px;background:#fff;margin-bottom:8px;box-shadow:0 4px 10px rgba(0,0,0,0.03);border:1px solid var(--card-border)}
+.lot-row .meta{display:flex;flex-direction:column}
+.lot-row .actions{margin-left:auto;display:flex;gap:8px}
+
+/* Toasts */
+.toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:2000}
+.toast{background:var(--surface);padding:10px 12px;border-radius:8px;box-shadow:var(--shadow);border-left:4px solid var(--primary);min-width:200px;border:1px solid var(--card-border)}
+.toast.success{border-left-color:#2aa84f}
+.toast.warn{border-left-color:#f0ad4e}
+.toast.error{border-left-color:#e94b35}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;font-weight:700;font-size:13px}
+.badge.success{background:rgba(111,174,141,0.12);color:var(--success);border:1px solid rgba(111,174,141,0.12)}
+.badge.warning{background:rgba(242,179,111,0.12);color:var(--warning);border:1px solid rgba(242,179,111,0.12)}
+
+/* Inventory header and controls */
+.inventory-panel{background:linear-gradient(180deg, rgba(255,246,246,1), rgba(255,241,241,1));border-radius:14px;padding:18px;box-shadow:0 10px 30px rgba(16,24,32,0.06);border:1px solid rgba(16,24,32,0.04)}
+.inventory-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px}
+.inventory-title{font-size:18px;font-weight:900;color:var(--text);margin:0}
+.inventory-controls{display:flex;gap:10px;align-items:center}
+
+/* Make the buttons next to the search input slightly smaller without moving the white search box */
+.inventory-header .inventory-controls .control-group .btn{
+  font-size:13px;
+  padding:8px 10px;
+}
+.inventory-header .inventory-controls .control-group .btn.primary{
+  padding:8px 12px;
+}
+.search-input{padding:10px 14px;border-radius:12px;border:1px solid var(--card-border);min-width:80px;max-width:420px;flex:1;background:var(--surface);box-shadow:0 6px 18px rgba(16,24,32,0.04)}
+.control-group{display:flex;gap:8px;align-items:center}
+.small-muted{color:var(--muted);font-size:11px}
+
+/* Ingredient row as card-like */
+.ingredient-row{display:flex;align-items:center;gap:12px;padding:14px;border-radius:12px;background:linear-gradient(180deg,#ffffff,rgba(255,246,246,0.9));box-shadow:0 8px 22px rgba(16,24,32,0.06);margin-bottom:12px;overflow:hidden;border:1px solid rgba(16,24,32,0.04);transition:transform .12s ease, box-shadow .12s ease}
+.ingredient-row:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(16,24,32,0.08)}
+.ingredient-row.low{border-left:6px solid #e94b35;background:linear-gradient(180deg,rgba(255,246,246,0.98),#fff7f6)}
+.ingredient-row.low .ingredient-name{color:#b84141}
+.ingredient-row.low .ingredient-stock{color:#a33b3b}
+.ingredient-meta{flex:1;display:flex;flex-direction:column}
+.ingredient-name{font-weight:900;font-size:14px;color:var(--muted-dark)}
+.ingredient-stock{color:var(--muted);font-size:11px}
+.ingredient-actions{display:flex;gap:8px}
+.inventory-list{padding:8px;max-height:calc(100vh - 240px);overflow:auto}
+
+/* small fixed inputs that can shrink on small viewports */
+.small-input{flex:0 0 120px;max-width:120px}
+
+.inventory-controls{flex-wrap:wrap}
+
+/* Table fall-back styles (kept for compatibility) */
+.inventory-table{width:100%;border-collapse:collapse}
+.inventory-table th, .inventory-table td{padding:8px;text-align:left;font-size:12px}
+
+@media (max-width:800px){
+  .search-input{min-width:140px}
+  .ingredient-row{flex-direction:column;align-items:flex-start}
+}
+
+/* Recipes view styles */
+.recipes{display:flex;flex-direction:column;gap:12px}
+.recipes-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:8px}
+.recipes-header h3{margin:0;font-size:20px;font-weight:900;color:var(--text)}
+.recipes-controls{display:flex;gap:12px;align-items:center}
+.recipes-controls .search-input{width:360px;padding:10px 14px;border-radius:12px}
+
+/* Ensure the form panel sits clearly below the header and doesn't overlap */
+.recipes-form.panel{margin-top:8px}
+.recipes-form .control-group{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.recipes-form .control-group .btn.primary{margin:8px auto 0}
+.recipes-form select, .recipes-form input{padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);background:white}
+.recipes-list{display:flex;flex-direction:column;gap:12px}
+.recipe-card{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:10px;background:var(--card-bg);box-shadow:var(--shadow);border:1px solid var(--card-border)}
+.recipe-image{width:72px;height:72px;flex:0 0 72px;border-radius:8px;overflow:hidden;background:#f6f6f6}
+.recipe-image img{width:100%;height:100%;object-fit:cover;display:block}
+.recipe-body{flex:1;display:flex;flex-direction:column}
+.recipe-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.product-name{font-weight:700;margin:0}
+.recipe-ingredients{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.ingredient-item{display:flex;align-items:center;gap:12px}
+.ingredient-desc{flex:1;color:var(--muted)}
+.recipes .small-muted{color:var(--muted)}
+
+/* Fancy recipe card variation */
+.recipe-card--fancy{
+  border-radius:14px;
+  background:linear-gradient(180deg, rgba(255,255,255,0.98), rgba(250,246,244,0.96));
+  box-shadow: 0 18px 40px rgba(16,24,32,0.06);
+  padding:14px;
+  border:1px solid rgba(16,24,32,0.04);
+  transition:transform .12s ease, box-shadow .12s ease;
+}
+.recipe-card--fancy:hover{transform:translateY(-6px);box-shadow:0 30px 70px rgba(16,24,32,0.08)}
+.recipe-card--fancy .recipe-image{width:84px;height:84px;border-radius:12px;overflow:hidden;box-shadow:inset 0 -2px 0 rgba(255,255,255,0.6)}
+.recipe-card--fancy .product-name{font-size:18px;font-weight:900;margin:0}
+.recipe-card--fancy .recipe-head{gap:12px}
+.recipe-card--fancy .product-badge{background:var(--primary);color:white;padding:8px 10px;border-radius:999px;font-weight:900;min-width:36px;text-align:center;box-shadow:0 8px 20px rgba(245,154,87,0.12)}
+
+/* Ingredient chips */
+.recipe-ingredients-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.ingredient-chip{display:flex;align-items:center;gap:8px;padding:8px 10px;background:linear-gradient(180deg,#fff,#fff);border-radius:999px;border:1px solid rgba(16,24,32,0.04);box-shadow:0 6px 18px rgba(16,24,32,0.04);position:relative}
+.ingredient-chip .chip-label{font-weight:800;margin-right:6px;color:var(--muted-dark)}
+.ingredient-chip .chip-meta{font-size:13px;color:var(--muted)}
+.ingredient-chip .chip-remove{margin-left:8px;background:transparent;border:none;color:crimson;cursor:pointer;padding:4px;border-radius:8px}
+.ingredient-chip .chip-remove:hover{background:rgba(255,82,82,0.06)}
+
+/* Smaller muted text */
+.muted{color:var(--muted);font-size:13px}
+
+@media (max-width:700px){
+  .recipe-card{flex-direction:row}
+  .recipe-image{width:56px;height:56px}
+}
+
+/* Reports top bar and cards */
+.reports-topbar{position:sticky;top:0;z-index:40;padding:10px 0;background:linear-gradient(180deg, rgba(255,255,255,0.98), rgba(255,250,250,0.9));box-shadow:0 6px 18px rgba(0,0,0,0.04);backdrop-filter:blur(4px)}
+.reports-filters{display:flex;gap:10px;align-items:center;padding:8px 14px;margin-bottom:8px}
+.reports-filters label{font-size:13px;color:var(--muted-dark);font-weight:700}
+.reports-filters select,.reports-filters input[type="date"]{padding:8px 10px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);background:#fff;box-shadow:0 6px 18px rgba(16,24,32,0.03)}
+.reports-cards{display:flex;gap:12px;margin-bottom:16px;padding:0 12px;overflow-x:auto}
+.report-card{min-width:160px;padding:12px;border-radius:12px;background:linear-gradient(180deg,#fff,#fff6f6);box-shadow:0 10px 30px rgba(16,24,32,0.06);border:1px solid rgba(16,24,32,0.04);flex:0 0 auto}
+.report-card .panel-header{padding:8px 10px;border-radius:8px;background:linear-gradient(90deg,var(--pink-600),var(--pink-strong));color:white;margin:0 0 6px 0}
+.report-card .panel-body{padding:4px 0}
+
+/* Center numeric values inside report cards */
+.report-card .report-value{display:block;text-align:center;line-height:1.1}
+
+/* improve horizontal scrolling visual */
+.reports-cards::-webkit-scrollbar{height:10px}
+.reports-cards::-webkit-scrollbar-thumb{background:rgba(0,0,0,0.06);border-radius:8px}
+
+/* Centered variant for selected report cards */
+.report-card.report-center .panel-header{padding:8px 10px;border-radius:8px;background:linear-gradient(90deg,var(--pink-600),var(--pink-strong));color:white;margin:0 0 6px 0;text-align:center}
+.report-card.report-center .panel-body{padding:6px 0;display:flex;flex-direction:column;align-items:center}
+.report-card.report-center .panel-body .report-value{display:block;text-align:center}
+
+/* TableMap (Mapa de Mesas) styles */
+.table-map{padding:18px;width:100%;box-sizing:border-box}
+.table-map-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.table-map-header .map-title{margin:0;font-size:22px;font-weight:900;color:var(--text)}
+.table-map-header .import-btn{background:#d63031;color:#fff;border:none;padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:800}
+.tables-summary{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+.summary-card{background:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.06);border:1px solid rgba(0,0,0,0.04);display:flex;align-items:center;gap:12px}
+.summary-card .icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.summary-card .label{font-size:10px;color:var(--muted);}
+.summary-card .value{font-size:18px;font-weight:900}
+.tables-occupancy{margin-left:auto;display:flex;align-items:center;gap:12px;width:60%}
+.occupancy-bar{flex:1;height:16px;border-radius:10px;background:#f1f3f5;overflow:hidden;display:flex}
+.occupancy-bar > div{transition:width 400ms ease}
+.occupancy-legend{display:flex;gap:18px;align-items:center;margin-top:8px;font-size:10px}
+
+.zone-filters{display:flex;gap:8px;margin-bottom:12px;align-items:center}
+.zone-filters .tab-btn{padding:6px 10px}
+
+.tables-canvas{width:100%;border-radius:12px;background:linear-gradient(180deg,#fbfbfd,#fff);padding:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.6)}
+.table-grid{display:grid;gap:20px;align-items:start}
+.table-row{width:100%}
+
+/* Center and constrain the inner map content so the white card width matches the tables grid */
+.table-map-inner{max-width:810px;margin:0 auto;padding-left:6px;padding-right:6px}
+.tables-canvas{max-width:100%;box-sizing:border-box}
+.zone-label{color:var(--muted-dark);margin-left:6px;font-size:14px}
+.table-card{position:relative;cursor:pointer;transition:box-shadow .16s ease, transform .16s ease, border .15s ease;border-radius:12px;display:flex;align-items:center}
+.table-card .status-badge{position:absolute;top:10px;left:12px;display:flex;align-items:center;gap:8px}
+.table-card .reserve-btn{position:absolute;top:10px;right:12px;width:28px;height:28px;padding:0;border-radius:8px;border:none;background:#f1f5f9;color:#333;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 6px 12px rgba(0,0,0,0.06)}
+.table-card .inner{padding:14px 16px;border-radius:10px;width:100%;height:100%;display:flex;align-items:center;gap:12px}
+
+/* History (Historial de cambios) styles */
+.history-list{display:flex;flex-direction:column;gap:10px;max-height:260px;overflow:auto;padding-right:6px;margin-top:8px}
+.history-item{padding:12px;border-radius:10px;background:var(--surface);border:1px solid var(--card-border);box-shadow:0 6px 18px rgba(16,24,32,0.04)}
+.history-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.history-badge{font-weight:800;padding:6px 10px;border-radius:999px;font-size:12px;background:rgba(16,24,32,0.03);color:var(--muted-dark)}
+.history-meta{font-size:12px;color:var(--muted)}
+.history-note{margin-top:8px;color:var(--muted-dark);white-space:pre-wrap}
+
+.history-field{display:flex;gap:8px;padding:4px 0;align-items:flex-start}
+.history-field-label{font-weight:800;color:var(--muted-dark);min-width:84px}
+.history-field-value{color:var(--muted-dark);flex:1}
+
+/* color variations by action */
+.history-item.creaci\xF3n .history-badge{background:rgba(42,168,79,0.12);color:#2aa84f;border:1px solid rgba(42,168,79,0.06)}
+.history-item.actualizaci\xF3n .history-badge{background:rgba(66,133,244,0.08);color:#2b74e6;border:1px solid rgba(43,116,230,0.06)}
+.history-item.nota .history-badge{background:rgba(245,190,66,0.08);color:#f5bf42;border:1px solid rgba(245,190,66,0.06)}
+.history-item .history-note{color:var(--muted-dark)}
+.table-card .avatar{width:64px;height:64px;display:flex;align-items:center;justify-content:center}
+.table-card .meta{display:flex;flex-direction:column;align-items:flex-start}
+.table-card .meta .name{font-size:14px;font-weight:900}
+.table-card .meta .sub{font-size:11px;color:var(--muted)}
+
+.table-card .avatar svg text{font-size:12px}
+
+.table-card.selected{box-shadow:0 18px 48px rgba(0,0,0,0.18);border:2px solid #f6a6d6}
+.table-card.default-shadow{box-shadow:0 8px 26px rgba(0,0,0,0.06);border:1px solid rgba(0,0,0,0.04)}
+
+.table-graphic svg{display:block}
+
+@media(min-width:1100px){
+  .table-grid.compact{grid-template-columns:repeat(4,minmax(150px,1fr))}
+  .table-grid.default{grid-template-columns:repeat(5,minmax(180px,1fr))}
+}
+
+

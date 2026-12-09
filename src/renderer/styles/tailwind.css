@@ -1,0 +1,20 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Map a small set of design tokens to Tailwind utilities if needed */
+:root{
+  --primary: #F59A57;
+}
+
+.tw-card{
+  @apply bg-white rounded-2xl shadow-[0_14px_40px_rgba(16,24,32,0.08)] border border-[rgba(16,24,32,0.04)];
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.tw-card:hover{ transform: translateY(-6px); box-shadow: 0 30px 70px rgba(43,43,43,0.12); }
+
+.tw-thumb-inner{ @apply w-32 h-24 rounded-lg overflow-hidden bg-white flex items-center justify-center }
+.tw-price-badge{ @apply bg-orange-50 text-orange-600 px-3 py-1 rounded-full font-extrabold shadow-[0_8px_22px_rgba(245,154,87,0.08)]; }
+.tw-add-btn{ @apply w-10 h-10 rounded-full bg-orange-500 text-white flex items-center justify-center shadow-lg; }
+.tw-add-btn:active{ transform: scale(0.98) }
+

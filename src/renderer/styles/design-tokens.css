@@ -1,0 +1,16 @@
+/* Design tokens centralized for the renderer (used by theme and Tailwind mapping) */
+:root{
+  --primary: #F59A57;
+  --bg: #F5F3F1;
+  --surface: #FFFFFF;
+  --text: #2A2A2A;
+  --muted: #7A7A7A;
+  --radius: 16px;
+  --card-border: #E5E3E1;
+  --price-badge-bg: rgba(245,154,87,0.12);
+  --price-badge-color: var(--primary);
+  --shadow-elev-1: 0 6px 16px rgba(16,24,32,0.06);
+}
+
+/* Utility classes to bridge CSS variables with some legacy styles */
+.dt-card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow-elev-1);border:1px solid var(--card-border)}

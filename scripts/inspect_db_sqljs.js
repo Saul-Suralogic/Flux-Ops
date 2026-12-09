@@ -1,0 +1,22 @@
+const fs = require('fs');
+const initSqlJs = require('sql.js');
+const path = require('path');
+(async () => {
+  const wasmPath = require.resolve('sql.js/dist/sql-wasm.wasm');
+  const wasmBinary = fs.readFileSync(wasmPath);
+  const SQL = await initSqlJs({ wasmBinary });
+  const dbPath = path.join(process.env.APPDATA || process.env.HOME || '.', 'cafeteria-pos', 'cafeteria.db');
+  console.log('[sqljs] dbPath=', dbPath, 'exists=', fs.existsSync(dbPath));
+  if (!fs.existsSync(dbPath)) return;
+  const filebuffer = fs.readFileSync(dbPath);
+  const u8 = new Uint8Array(filebuffer);
+  const db = new SQL.Database(u8);
+  const prods = db.exec("SELECT id, nombre, precio, image_url FROM products LIMIT 10");
+  const ings = db.exec("SELECT id, nombre, unidad, stock_actual, stock_minimo FROM ingredients LIMIT 10");
+  const countP = db.exec("SELECT count(*) as c FROM products");
+  const countI = db.exec("SELECT count(*) as c FROM ingredients");
+  console.log('[sqljs] products_count=', (countP[0] && countP[0].values && countP[0].values[0] && countP[0].values[0][0]) || 0);
+  console.log('[sqljs] ingredients_count=', (countI[0] && countI[0].values && countI[0].values[0] && countI[0].values[0][0]) || 0);
+  console.log('[sqljs] sample_products=', prods[0] ? prods[0].values : []);
+  console.log('[sqljs] sample_ingredients=', ings[0] ? ings[0].values : []);
+})();

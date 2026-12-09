@@ -1,0 +1,20 @@
+[
+  { "id": 1, "nombre": "Latte", "precio": 2.5, "category": "Bebidas", "subcategory": "Cafe", "image_url": "/assets/latte.svg" },
+  { "id": 2, "nombre": "Americano", "precio": 1.8, "category": "Bebidas", "subcategory": "Cafe", "image_url": "/assets/americano.svg" },
+  { "id": 3, "nombre": "Capuchino", "precio": 2.8, "category": "Bebidas", "subcategory": "Cafe", "image_url": "/assets/capuchino.svg" },
+  { "id": 4, "nombre": "Flat White", "precio": 2.6, "category": "Bebidas", "subcategory": "Cafe", "image_url": "/assets/flatwhite.svg" },
+  { "id": 5, "nombre": "Mocha", "precio": 3.2, "category": "Bebidas", "subcategory": "Cafe", "image_url": "/assets/mocha.svg" },
+  { "id": 6, "nombre": "Espresso", "precio": 1.2, "category": "Bebidas", "subcategory": "Cafe", "image_url": "/assets/espresso.svg" },
+  { "id": 7, "nombre": "Cortado", "precio": 1.7, "category": "Bebidas", "subcategory": "Cafe", "image_url": "/assets/cortado.svg" },
+  { "id": 8, "nombre": "Macchiato", "precio": 1.9, "category": "Bebidas", "subcategory": "Cafe", "image_url": "/assets/macchiato.svg" },
+  { "id": 9, "nombre": "Iced Latte", "precio": 2.8, "category": "Bebidas", "subcategory": "Iced", "image_url": "/assets/icedlatte.svg" },
+  { "id": 10, "nombre": "Chai Tea", "precio": 2.0, "category": "Bebidas", "subcategory": "Te", "image_url": "/assets/chaitea.svg" },
+  { "id": 11, "nombre": "Matcha Latte", "precio": 3.0, "category": "Bebidas", "subcategory": "Te", "image_url": "/assets/matchalatte.svg" },
+  { "id": 12, "nombre": "Scone", "precio": 2.2, "category": "Postres", "subcategory": "Panaderia", "image_url": "/assets/scone.svg" },
+  { "id": 13, "nombre": "Bagel", "precio": 1.6, "category": "Postres", "subcategory": "Panaderia", "image_url": "/assets/bagel.svg" },
+  { "id": 14, "nombre": "Croissant", "precio": 2.4, "category": "Postres", "subcategory": "Panaderia", "image_url": "/assets/croissant.svg" },
+  { "id": 15, "nombre": "Ham Sandwich", "precio": 4.5, "category": "Comidas", "subcategory": "Sanguches", "image_url": "/assets/hamsandwich.svg" },
+  { "id": 16, "nombre": "Vegan Wrap", "precio": 4.0, "category": "Comidas", "subcategory": "Wraps", "image_url": "/assets/veganwrap.svg" },
+  { "id": 17, "nombre": "Classic Burger", "precio": 5.5, "category": "Hamburguesas", "subcategory": "Clásicas", "image_url": "/assets/burger.svg" },
+  { "id": 18, "nombre": "California Roll (Mock)", "precio": 6.0, "category": "Sushi", "subcategory": "Fríos", "image_url": "/assets/sushi.svg" }
+]

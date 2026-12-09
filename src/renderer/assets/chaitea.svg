@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120" viewBox="0 0 160 120">
+  <rect width="100%" height="100%" fill="#fff5d6" rx="12"/>
+  <circle cx="80" cy="52" r="26" fill="#ff5aa8" />
+  <text x="80" y="100" font-size="12" text-anchor="middle" fill="#7a6f76">Chai Tea</text>
+</svg>

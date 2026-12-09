@@ -501,14 +501,6 @@ export const initDatabase = async (userDataPath: string) => {
       if (!ticketCols.find((c: any) => c.name === 'synced')) db.exec("ALTER TABLE tickets ADD COLUMN synced INTEGER DEFAULT 0")
       if (!ticketCols.find((c: any) => c.name === 'last_synced_at')) db.exec("ALTER TABLE tickets ADD COLUMN last_synced_at TEXT DEFAULT NULL")
     } catch (e) { /* ignore */ }
-    // seed minimal data if empty
-    const prodCount = db.prepare('SELECT count(*) as c FROM products').get()?.c || 0
-    if (prodCount === 0) {
-      const insert = db.prepare('INSERT INTO products (nombre, precio) VALUES (?,?)')
-      const sample = [['Latte', 2.5], ['Americano', 1.8], ['Scone', 2.2]] as Array<[string, number]>
-      for (const p of sample) insert.run([p[0], p[1]])
-    }
-
     // seed an Admin user if none, and normalize legacy lowercase admin username
     try {
       const userCount = db.prepare('SELECT count(*) as c FROM users').get()?.c || 0

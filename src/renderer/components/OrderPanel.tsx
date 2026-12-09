@@ -74,17 +74,21 @@ export default function OrderPanel({
   return (
     <div className={`order-panel ${limits ? "retail-order" : ""}`}>
       {limits && <style>{`
-.retail-order{background:#fff;color:#29292e;border-radius:12px;padding:16px;gap:12px}
-.retail-order .panel-header{display:flex;justify-content:space-between;align-items:center;padding:8px 0 14px;border-bottom:1px solid #e5e7eb;background:transparent}
+.retail-order{display:flex!important;flex-direction:column!important;min-height:0;height:100%;box-sizing:border-box;background:#fff;color:#29292e;border-radius:12px;padding:12px!important;gap:12px}
+.retail-order .panel-header{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:8px 0 14px;border-bottom:1px solid #e5e7eb;background:transparent;box-shadow:none}
 .retail-order .panel-header strong{color:#29292e!important;font-size:16px;font-weight:700;opacity:1!important;text-shadow:none!important}
-.retail-order .order-row{border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin:8px 0;background:#fff;flex-wrap:wrap;gap:8px}
-.retail-order .order-name{font-weight:600;font-size:14px;color:#29292e}
-.retail-order .order-price{color:#64748b;font-size:12px}
+.retail-order .order-list{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;gap:8px;padding:4px 4px 4px 0!important}
+.retail-order .order-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important;box-sizing:border-box;border:1px solid #e5e7eb;border-radius:10px;padding:12px!important;margin:0!important;background:#fff;gap:10px;box-shadow:none!important}
+.retail-order .order-meta{min-width:0;height:auto!important;overflow:visible!important}
+.retail-order .order-name{font-weight:600;font-size:14px;color:#29292e;line-height:1.35;overflow-wrap:anywhere;white-space:normal!important}
+.retail-order .order-price{color:#64748b;font-size:12px;line-height:1.4}
+.retail-order .order-qty{display:flex!important;align-items:center;gap:5px;position:static!important;flex-wrap:nowrap}
 .retail-order .order-qty button{background:#f6f7f9;color:#334155;border:1px solid #e5e7eb;border-radius:6px;min-width:28px;min-height:28px}
 .retail-order .order-qty button:disabled{opacity:.4}
-.retail-order .order-footer{background:#fff;border-top:1px solid #e5e7eb;padding-top:16px}
+.retail-order .order-footer{flex:0 0 auto!important;display:flex!important;flex-direction:column!important;gap:12px;background:#fff;border-top:1px solid #e5e7eb;padding-top:12px}
 .retail-order .order-total{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:#64748b}
 .retail-order .order-total strong{font-size:20px!important;color:#29292e}
+.retail-order .order-actions{display:grid!important;grid-template-columns:1fr 1.4fr;gap:8px;width:100%}
 .retail-order .order-actions .primary{background:#e98238;color:white;border:0;border-radius:8px}
 .retail-order .order-actions .primary:disabled{opacity:.45}
 .retail-order .empty-msg{color:#64748b;font-size:13px;padding:24px 8px}

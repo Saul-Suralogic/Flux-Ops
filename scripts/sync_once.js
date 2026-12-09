@@ -45,7 +45,7 @@ async function run() {
   await initFirebase()
   const { db } = await loadSqlite(dbPath)
 
-  const tables = ['products','staff','recipes','ingredients','lots','stock_movements','sales']
+  const tables = ['products','staff','ingredients','lots','stock_movements','sales']
   const firestore = admin.firestore()
   // build lookup maps for denormalization
   const prodRows = db.exec('SELECT id, nombre FROM products')
@@ -110,36 +110,6 @@ async function run() {
       if (!rows || rows.length === 0) continue
       console.log(`[sync] ${table}: ${rows.length} pending`)
 
-      if (table === 'recipes') {
-        // group by product_id and write one doc per product
-        const groups = {}
-        for (const rr of rows) {
-          const id = rr.id || rr[0]
-          const product_id = rr.product_id
-          groups[product_id] = groups[product_id] || []
-          groups[product_id].push(rr)
-        }
-        for (const pidStr of Object.keys(groups)) {
-          const pid = Number(pidStr)
-          const group = groups[pid]
-          const ingredientes = group.map((g) => ({ ingredient_id: g.ingredient_id, ingredient_nombre: g.ingredient_nombre || '', unidad: g.unidad || '', cantidad_usada: g.cantidad_usada }))
-          const payload = {
-            product_id: pid,
-            product_nombre: prodMap[pid] || '',
-            ingredientes,
-            synced_at: admin.firestore.FieldValue.serverTimestamp()
-          }
-          try {
-            const docRef = firestore.doc(`businesses/${businessId}/recipes/${pid}`)
-            await docRef.set(payload, { merge: true })
-            for (const g of group) {
-              try { db.run(`UPDATE recipes SET synced = 1, last_synced_at = datetime('now') WHERE id = ${g.id}`) } catch (e) { }
-            }
-            console.log(`[sync] recipes/${pid} -> ok`)
-          } catch (err) { console.error(`[sync] recipes/${pid} -> error:`, err && err.message) }
-        }
-        continue
-      }
 
       for (const r of rows) {
         try {

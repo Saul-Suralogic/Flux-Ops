@@ -31,7 +31,6 @@ async function main() {
       'import_products_csv.js',
       'import_staff_csv.js',
       'import_inventory_csv.js',
-      'import_recipes_csv.js',
       'import_sales_csv.js'
     ]
     for (const s of scripts) {
@@ -60,11 +59,6 @@ async function main() {
     const invCsv = fs.existsSync(path.join(repo,'inventory.csv')) ? path.join(repo,'inventory.csv') : undefined
     code = await run('node', [path.join('scripts','import_inventory_csv.js'), invCsv || ''])
     if (code !== 0) console.warn('import_inventory_csv exit code', code)
-
-    // import recipes
-    const recCsv = fs.existsSync(path.join(repo,'recipes.csv')) ? path.join(repo,'recipes.csv') : undefined
-    code = await run('node', [path.join('scripts','import_recipes_csv.js'), recCsv || ''])
-    if (code !== 0) console.warn('import_recipes_csv exit code', code)
 
     // import sales last
     const salesCsv = fs.existsSync(path.join(repo,'sales.csv')) ? path.join(repo,'sales.csv') : undefined

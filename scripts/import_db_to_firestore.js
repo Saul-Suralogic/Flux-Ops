@@ -47,7 +47,7 @@ initFirebase()
 const db = new Database(dbFile, { readonly: false })
 const firestore = admin.firestore()
 
-const defaultTables = ['products','staff','sales','recipes','ingredients','lots','stock_movements']
+const defaultTables = ['products','staff','sales','ingredients','lots','stock_movements']
 const tables = selectedTables || defaultTables
 
 async function uploadTable(table) {

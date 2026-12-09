@@ -1,3 +1,4 @@
+import { migrateRetailSchema } from './retail_schema'
 import path from 'path'
 import crypto from 'crypto'
 
@@ -260,9 +261,10 @@ export const initDatabase = async (userDataPath: string) => {
     const u8 = fileExists ? new Uint8Array(fs.readFileSync(file)) : undefined
     const sqlDb = u8 ? new SQL.Database(u8) : new SQL.Database()
 
-    const persist = () => {
+    const persist = (strict = false) => {
       try {
         const data = Buffer.from(sqlDb.export())
+        sqlDb.run('PRAGMA foreign_keys = ON')
         fs.mkdirSync(path.dirname(file), { recursive: true })
         const tmp = file + '.tmp'
         fs.writeFileSync(tmp, data)
@@ -288,6 +290,7 @@ export const initDatabase = async (userDataPath: string) => {
         }
       } catch (e) {
         console.error('[main][db] persist error', e && (e as Error).message)
+        if (strict) throw e
       }
     }
 
@@ -481,6 +484,9 @@ export const initDatabase = async (userDataPath: string) => {
       created_at TEXT DEFAULT (datetime('now')),
       updated_at TEXT DEFAULT (datetime('now'))
     );`)
+
+    if (migrateRetailSchema(sqlDb)) persist(true)
+    sqlDb.run('PRAGMA foreign_keys = ON')
 
     // ensure product columns exist (category, subcategory, descripcion, image_url)
     const prodCols = db.prepare("PRAGMA table_info(products)").all()

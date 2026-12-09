@@ -38,7 +38,6 @@ function normalizeProductName(value: string) {
 
 
 
-export default function App() {
   // ErrorBoundary class to catch render errors and avoid blank screen
   class ErrorBoundary extends React.Component<any, { hasError: boolean; error: any; info: any }> {
     constructor(props: any) {
@@ -69,6 +68,8 @@ export default function App() {
     }
   }
 
+
+export default function App() {
   useEffect(() => {
     const onErr = (ev: ErrorEvent) => {
       console.error('window error', ev.error || ev.message)

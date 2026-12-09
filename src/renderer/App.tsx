@@ -182,12 +182,6 @@ export default function App() {
     }
   }, [sharedProducts])
   
-  const [showRamenModal, setShowRamenModal] = useState(false)
-  const [ramenProduct, setRamenProduct] = useState<{ id: number; nombre: string; precio: number; image_url?: string } | null>(null)
-  const [ramenSpicy, setRamenSpicy] = useState<boolean>(false)
-  const [showComboModal, setShowComboModal] = useState(false)
-  const [comboProduct, setComboProduct] = useState<{ id: number; nombre: string; precio: number; image_url?: string } | null>(null)
-  const [comboChangeRice, setComboChangeRice] = useState<boolean>(false)
 
   const [showPaymentModal, setShowPaymentModal] = useState(false)
   const [fallbackShowPaymentModal, setFallbackShowPaymentModal] = useState(false)
@@ -528,30 +522,6 @@ export default function App() {
   // runAllImports removed in POS-only build
 
   function handleAddProduct(p: { id: number; nombre: string; precio: number; image_url?: string }){
-    const nameLower = normalizeProductName(p.nombre || '')
-
-    // Ramen: ask if picante (+20)
-    const ramenNames = ['ramen uchiha madara', 'ramen jiraiya sennin', 'ramen ichiraku delux', 'ramen kakashi sensei']
-    const isRamenCategory = ((p as any).category || (p as any).categoria || '').toString().toLowerCase() === 'ramen'
-    const isRamenByName = ramenNames.some(r => nameLower.includes(r))
-    if (isRamenCategory || isRamenByName) {
-      setRamenProduct(p)
-      setRamenSpicy(false)
-      setShowRamenModal(true)
-      return
-    }
-
-    // Combos: ask about cambio arroz mixto (+30)
-    const comboNames = ['combo personal', 'combo antojo', 'combo parejas']
-    const isComboCategory = ((p as any).category || (p as any).categoria || '').toString().toLowerCase() === 'combos'
-    const isComboByName = comboNames.some(c => nameLower.includes(c))
-    if (isComboCategory || isComboByName) {
-      setComboProduct(p)
-      setComboChangeRice(false)
-      setShowComboModal(true)
-      return
-    }
-
     // preserve scroll position of the products container when adding
     try {
       const el = productScrollRef.current
@@ -565,54 +535,6 @@ export default function App() {
       })
       requestAnimationFrame(() => { try { if (el) el.scrollTop = prevScroll } catch (e) {} })
     } catch (e) { setOrder(prev => { const key = String(p.id); const found = prev.find(i => i.key === key); const category = (p as any).category || (p as any).categoria || ''; if(found) return prev.map(i => i.key === key ? { ...i, qty: i.qty + 1 } : i); return [{ product_id: p.id, name: p.nombre, price: p.precio, qty: 1, image_url: p.image_url, key, category }, ...prev] }) }
-  }
-
-  
-
-  function confirmAddWithRamen() {
-    if (!ramenProduct) return
-    const opt = { spicy: ramenSpicy }
-    const extraPrice = ramenSpicy ? 20 : 0
-    const key = `${ramenProduct.id}::${JSON.stringify(opt)}`
-    try {
-      const el = productScrollRef.current
-      const prevScroll = el ? el.scrollTop : 0
-      setOrder(prev => {
-        const found = prev.find(i => i.key === key)
-        if (found) return prev.map(i => i.key === key ? { ...i, qty: i.qty + 1 } : i)
-        const nameWithOpts = `${ramenProduct.nombre}${opt.spicy ? ' (Picante)' : ''}`
-        const category = (ramenProduct as any).category || (ramenProduct as any).categoria || ''
-        return [{ product_id: ramenProduct.id, name: nameWithOpts, price: Number((ramenProduct.precio + extraPrice).toFixed(2)), qty: 1, image_url: ramenProduct.image_url, key, options: opt, category }, ...prev]
-      })
-      requestAnimationFrame(() => { try { if (el) el.scrollTop = prevScroll } catch (e) {} })
-    } catch (e) {
-      setOrder(prev => { const found = prev.find(i => i.key === key); if (found) return prev.map(i => i.key === key ? { ...i, qty: i.qty + 1 } : i); const nameWithOpts = `${ramenProduct.nombre}${opt.spicy ? ' (Picante)' : ''}`; const category = (ramenProduct as any).category || (ramenProduct as any).categoria || ''; return [{ product_id: ramenProduct.id, name: nameWithOpts, price: Number((ramenProduct.precio + extraPrice).toFixed(2)), qty: 1, image_url: ramenProduct.image_url, key, options: opt, category }, ...prev] })
-    }
-    setShowRamenModal(false)
-    setRamenProduct(null)
-  }
-
-  function confirmAddWithCombo() {
-    if (!comboProduct) return
-    const opt = { changeRice: comboChangeRice }
-    const extraPrice = comboChangeRice ? 30 : 0
-    const key = `${comboProduct.id}::${JSON.stringify(opt)}`
-    try {
-      const el = productScrollRef.current
-      const prevScroll = el ? el.scrollTop : 0
-      setOrder(prev => {
-        const found = prev.find(i => i.key === key)
-        if (found) return prev.map(i => i.key === key ? { ...i, qty: i.qty + 1 } : i)
-        const nameWithOpts = `${comboProduct.nombre}${opt.changeRice ? ' (Arroz mixto)' : ''}`
-        const category = (comboProduct as any).category || (comboProduct as any).categoria || ''
-        return [{ product_id: comboProduct.id, name: nameWithOpts, price: Number((comboProduct.precio + extraPrice).toFixed(2)), qty: 1, image_url: comboProduct.image_url, key, options: opt, category }, ...prev]
-      })
-      requestAnimationFrame(() => { try { if (el) el.scrollTop = prevScroll } catch (e) {} })
-    } catch (e) {
-      setOrder(prev => { const found = prev.find(i => i.key === key); if (found) return prev.map(i => i.key === key ? { ...i, qty: i.qty + 1 } : i); const nameWithOpts = `${comboProduct.nombre}${opt.changeRice ? ' (Arroz mixto)' : ''}`; const category = (comboProduct as any).category || (comboProduct as any).categoria || ''; return [{ product_id: comboProduct.id, name: nameWithOpts, price: Number((comboProduct.precio + extraPrice).toFixed(2)), qty: 1, image_url: comboProduct.image_url, key, options: opt, category }, ...prev] })
-    }
-    setShowComboModal(false)
-    setComboProduct(null)
   }
 
   // Save current order as a pending "pedido" in localStorage
@@ -1227,58 +1149,6 @@ export default function App() {
     )
   }
 
-  function renderSauceModal() {
-    return null
-  }
-
-  function renderRamenModal() {
-    if (!showRamenModal || !ramenProduct) return null
-    return (
-      <div className="modal-backdrop">
-        <div className="modal">
-          <div className="modal-header"><strong>Personalizar Ramen</strong><button className="close-btn" onClick={() => { setShowRamenModal(false); setRamenProduct(null) }}>✕</button></div>
-          <div className="modal-body">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ fontWeight: 700 }}>{ramenProduct.nombre}</div>
-              <div style={{ fontSize: 13, color: '#666' }}>¿Desea hacerlo picante? (+ $20)</div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <input type="checkbox" checked={ramenSpicy} onChange={(e) => setRamenSpicy(e.target.checked)} /> Picante (+ $20)
-              </label>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                <button className="btn ghost" onClick={() => { setShowRamenModal(false); setRamenProduct(null) }}>Cancelar</button>
-                <button className="btn primary" onClick={() => confirmAddWithRamen()}>Agregar</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  function renderComboModal() {
-    if (!showComboModal || !comboProduct) return null
-    return (
-      <div className="modal-backdrop">
-        <div className="modal">
-          <div className="modal-header"><strong>Personalizar Combo</strong><button className="close-btn" onClick={() => { setShowComboModal(false); setComboProduct(null) }}>✕</button></div>
-          <div className="modal-body">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ fontWeight: 700 }}>{comboProduct.nombre}</div>
-              <div style={{ fontSize: 13, color: '#666' }}>¿Desea cambiar a arroz mixto? (+ $30)</div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <input type="checkbox" checked={comboChangeRice} onChange={(e) => setComboChangeRice(e.target.checked)} /> Cambio a arroz mixto (+ $30)
-              </label>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                <button className="btn ghost" onClick={() => { setShowComboModal(false); setComboProduct(null) }}>Cancelar</button>
-                <button className="btn primary" onClick={() => confirmAddWithCombo()}>Agregar</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   async function handleExportAuthSubmit() {
     setExporting(true)
     try {
@@ -1537,8 +1407,6 @@ export default function App() {
         {showDeliveryFeeModal && renderDeliveryFeeModal()}
         {showMissingModal && renderMissingModal()}
         
-        {showRamenModal && renderRamenModal()}
-        {showComboModal && renderComboModal()}
       </div>
       </div>
     </ErrorBoundary>

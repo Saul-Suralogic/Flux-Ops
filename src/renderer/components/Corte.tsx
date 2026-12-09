@@ -355,7 +355,7 @@ export default function Corte({ allSales = [], salesLoaded = false, ordersChange
 
         {salesLoaded && summary && (
           <>
-            <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:12}}>{[['Efectivo neto',summary.cash],['Tarjeta',summary.card],['Sin desglose verificado',summary.unknown]].map(([label,value])=><div key={label} className="panel" style={{padding:'10px 16px',flex:1,textAlign:'center',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:6}}><div className="small-muted">{label}</div><strong>{fmt.format(Number(value))}</strong></div>)}</div>
+            <div style={{display:'flex',gap:12,flexWrap:'wrap',marginTop:24,marginBottom:18}}>{[['Efectivo neto',summary.cash],['Tarjeta',summary.card],['Sin desglose verificado',summary.unknown]].map(([label,value])=><div key={label} className="panel" style={{padding:'16px',minHeight:80,flex:1,textAlign:'center',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:6}}><div className="small-muted">{label}</div><strong>{fmt.format(Number(value))}</strong></div>)}</div>
             <div className="summary-cards" style={{display:'grid',gap:10,marginBottom:4,gridTemplateColumns:'repeat(auto-fit, minmax(112px, 1fr))'}}>
               <div className="panel" style={{padding:4,textAlign:'center'}}>
                 <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:4}}>

@@ -45,6 +45,8 @@ export default function Inventory() {
     const api = (window as any).api
     const inv = await api.getInventory()
 
+    if (await api.invoke('getRetailMode')) { setItems(Array.isArray(inv) ? inv : []); return }
+
     // try IPC readInventoryCsv, fallback to fetching /inventory.csv when handler missing
     let csvInv: any[] = []
     if (api && typeof api.readInventoryCsv === 'function') {

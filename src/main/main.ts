@@ -46,14 +46,14 @@ function createWindow() {
   })
 
   if (isDev) {
-    win.loadURL('http://localhost:5173')
+    win.loadURL('http://localhost:5180')
     try {
       win.webContents.openDevTools()
     } catch (e) { /* ignore */ }
     win.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
       console.error('[main] renderer did-fail-load', { errorCode, errorDescription, validatedURL })
       try {
-        const msg = `<h2>Renderer failed to load</h2><p>Error ${errorCode}: ${String(errorDescription)}</p><p>URL: ${String(validatedURL)}</p><p>Please ensure <strong>npm run dev</strong> started Vite on <code>http://localhost:5173</code>.</p>`
+        const msg = `<h2>Renderer failed to load</h2><p>Error ${errorCode}: ${String(errorDescription)}</p><p>URL: ${String(validatedURL)}</p><p>Please ensure <strong>npm run dev</strong> started Vite on <code>http://localhost:5180</code>.</p>`
         win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(`<!doctype html><html><body style="font-family:system-ui,Inter,Arial;margin:24px;">${msg}</body></html>`))
       } catch (e) { /* ignore */ }
     })
@@ -92,13 +92,19 @@ function createWindow() {
 app.whenReady().then(async () => {
   console.log('[main] process.env.NODE_ENV=', process.env.NODE_ENV, 'ELECTRON_IS_DEV=', process.env.ELECTRON_IS_DEV, 'npm_lifecycle_event=', process.env.npm_lifecycle_event)
   console.log('[main] electron-is-dev detected isDev=', isDev)
+  if (isDev) {
+    try {
+      const response = await fetch('http://localhost:5180/__flux_ops_identity')
+      if (!response.ok || (await response.text()) !== 'flux-ops-dev-v1') throw new Error('Wrong renderer server')
+    } catch (err) { dialog.showErrorBox('Flux Ops', 'Expected Flux Ops Vite server on port 5180.'); app.quit(); return }
+  }
   const userData = app.getPath('userData')
   const retailPreview = process.env.FLUX_RETAIL_PREVIEW === '1'
   if (retailPreview) {
     for (const key of Object.keys(process.env)) if (key.startsWith('FIRESTORE_') || key === 'FIREBASE_SYNC_ON_START') process.env[key] = '0'
     console.log('[main] retail preview: flux-ops.db; legacy imports and Firestore disabled')
   }
-  const readOnlyChannels = new Set(['getProducts','getInventory','readInventoryCsv','getProductImagePath','getUsers','getOrders','getCancelledOrdersCount','login','getReports','getStaff','getAllSales','readSalesCsv','getTables','getIngredientHistory','checkCombinedOrderAvailability'])
+  const readOnlyChannels = new Set(['getProducts','getInventory','getRetailMode','readInventoryCsv','getProductImagePath','getUsers','getOrders','getCancelledOrdersCount','login','getReports','getStaff','getAllSales','readSalesCsv','getTables','getIngredientHistory','checkCombinedOrderAvailability'])
   const handle = (channel: string, listener: Parameters<typeof ipcMain.handle>[1]) => {
     ipcMain.handle(channel, (event, ...args) => {
       if (retailPreview && !readOnlyChannels.has(channel)) return { success: false, error: 'retail_preview_read_only' }
@@ -203,6 +209,7 @@ app.whenReady().then(async () => {
 
   // createWindow will be called after IPC handlers are registered
 
+  handle('getRetailMode', () => retailPreview)
   handle('getProducts', async () => {
     const useRemote = (process.env.FIRESTORE_USE_REMOTE_PRODUCTS && (process.env.FIRESTORE_USE_REMOTE_PRODUCTS === '1' || String(process.env.FIRESTORE_USE_REMOTE_PRODUCTS).toLowerCase() === 'true')) || (process.env.FIRESTORE_READ_REALTIME && (process.env.FIRESTORE_READ_REALTIME === '1' || String(process.env.FIRESTORE_READ_REALTIME).toLowerCase() === 'true'))
     if (useRemote) {
@@ -230,7 +237,7 @@ app.whenReady().then(async () => {
   })
   handle('readInventoryCsv', async () => {
     try {
-      return readInventoryCsv()
+      return retailPreview ? dbApi.getInventory() : readInventoryCsv()
     } catch (e) {
       console.error('[main] readInventoryCsv error', e && (e as Error).message)
       return []

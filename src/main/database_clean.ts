@@ -1,3 +1,4 @@
+import { retailInventorySql, retailProductsSql } from './retail_queries'
 import { resolveRetailDatabase, validateRetailConnection } from './retail_connection'
 import { createSqliteStore } from './sqlite_store'
 import { migrateRetailSchema } from './retail_schema'
@@ -554,10 +555,12 @@ export const initDatabase = async (userDataPath: string) => {
 
 export const dbApi = {
   getProducts: () => {
+    if (process.env.FLUX_RETAIL_PREVIEW === '1') return db.prepare(retailProductsSql).all()
     if (SALES_IMPORT_ONLY) return readProductsCsv()
     return db.prepare('SELECT id, nombre, precio, category, subcategory, descripcion, image_url FROM products').all()
   },
   getInventory: () => {
+    if (process.env.FLUX_RETAIL_PREVIEW === '1') return db.prepare(retailInventorySql).all()
     if (SALES_IMPORT_ONLY) return readInventoryCsv()
     return db.prepare('SELECT * FROM ingredients ORDER BY nombre').all()
   },

@@ -4,6 +4,8 @@ import React, { useEffect, useState, useRef } from 'react'
 // ── Types ─────────────────────────────────────────────────────────────────────
 type InventoryRow = {
   id: string
+  product_id?: number
+  category?: string
   nombre: string
   talla?: string
   unidad?: string
@@ -123,12 +125,14 @@ function DonutChart({ segments, total }: { segments: { value: number; color: str
           strokeDashoffset={circ / 4 - arc.offset} />
       ))}
       <text x={cx} y={cy - 8} textAnchor="middle" fill="#243041" fontSize="26" fontWeight={800}>{total}</text>
-      <text x={cx} y={cy + 22} textAnchor="middle" fill="#98a2b3" fontSize="12">productos</text>
+      <text x={cx} y={cy + 22} textAnchor="middle" fill="#98a2b3" fontSize="12">variantes</text>
     </svg>
   )
 }
 
 export default function InventoryReport() {
+  const [catalog, setCatalog] = useState<any[]>([])
+  const [retail, setRetail] = useState(false)
   const [rows, setRows] = useState<InventoryRow[]>([])
   const [loading, setLoading] = useState(true)
   const [dateFrom, setDateFrom] = useState<string>(() => {
@@ -154,6 +158,14 @@ export default function InventoryReport() {
     void (async () => {
       setLoading(true)
       try {
+        const api = (window as any).api
+        if (api && await api.invoke('getRetailMode')) {
+          setRetail(true)
+          const [inv, products] = await Promise.all([api.getInventory(), api.getProducts()])
+          setRows(inv.map((x: any) => ({...x, id: String(x.id)})))
+          setCatalog(products)
+          return
+        }
         if ((window as any).api && typeof (window as any).api.invoke === 'function') {
           try {
             const res = await (window as any).api.invoke('readInventoryCsv')
@@ -201,6 +213,8 @@ export default function InventoryReport() {
   }
 
   const totalSKUs = rows.length
+  const uniqueProducts = retail ? catalog.length : new Set(rows.map(x => x.product_id ?? x.nombre)).size
+  const unconfigured = catalog.filter(x => !x.stock_configured)
   const totalUnits = rows.reduce((s, r) => s + (Number(r.stock_actual) || 0), 0)
   const totalMin = rows.reduce((s, r) => s + (Number(r.stock_minimo) || 0), 0)
   const belowMin = rows.filter(r => Number(r.stock_actual) <= Number(r.stock_minimo))
@@ -210,7 +224,7 @@ export default function InventoryReport() {
 
   const BAR_COLORS = ['#22c55e', '#3b82f6', '#f59e0b', '#a855f7', '#ef4444', '#14b8a6']
   const byCategory = rows.reduce<Record<string, number>>((acc, r) => {
-    const cat = (r.nombre || '').split(' ')[0] || 'Otros'
+    const cat = r.category || (r.nombre || '').split(' ')[0] || 'Otros'
     acc[cat] = (acc[cat] || 0) + (Number(r.stock_actual) || 0)
     return acc
   }, {})
@@ -239,7 +253,7 @@ export default function InventoryReport() {
     </head><body>
     <h2>Reporte de Inventario</h2><div class="date">${fmt(dateFrom)} — ${fmt(dateTo)}</div>
     <div class="kpis">
-      <div class="kpi"><div class="lbl">Productos</div><div class="val">${totalSKUs}</div></div>
+      <div class="kpi"><div class="lbl">Productos</div><div class="val">${uniqueProducts} (${totalSKUs} variantes)</div></div>
       <div class="kpi"><div class="lbl">Stock Total</div><div class="val">${totalUnits}</div></div>
       <div class="kpi"><div class="lbl">Stock Mínimo Total</div><div class="val">${totalMin}</div></div>
       <div class="kpi ${belowMin.length > 0 ? 'alert' : ''}"><div class="lbl">Bajo Mínimo</div><div class="val">${belowMin.length}</div></div>
@@ -295,10 +309,11 @@ export default function InventoryReport() {
         <>
           {/* ── KPI cards ── */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 18 }}>
-            <KpiCard label="Productos" sublabel="Productos únicos" value={totalSKUs} icon="📦" iconBg="#fff3e8" />
+            <KpiCard label="Productos" sublabel={`${totalSKUs} variantes`} value={uniqueProducts} icon="📦" iconBg="#fff3e8" />
+            {retail && <KpiCard label="Sin configurar" sublabel={unconfigured.map(x => x.nombre).join(', ')} value={unconfigured.length} icon="⚠️" iconBg="#fff3e8" />}
             <KpiCard label="Stock Total" sublabel="Unidades en inventario" value={totalUnits} icon="📬" iconBg="#eff6ff" />
             <KpiCard label="Stock Mínimo Total" sublabel="Unidades mínimas requeridas" value={totalMin} icon="🛡️" iconBg="#f3f0ff" />
-            <KpiCard label="Productos Bajo Mínimo" sublabel="Requieren reposición" value={belowMin.length} icon="⚠️" iconBg={belowMin.length > 0 ? '#fff1f2' : '#f0fdf4'} highlight={belowMin.length > 0} />
+            <KpiCard label="Variantes Bajo Mínimo" sublabel="Requieren reposición" value={belowMin.length} icon="⚠️" iconBg={belowMin.length > 0 ? '#fff1f2' : '#f0fdf4'} highlight={belowMin.length > 0} />
           </div>
 
           {/* ── Charts row ── */}
@@ -324,7 +339,7 @@ export default function InventoryReport() {
                       <span style={{ width: 12, height: 12, borderRadius: '50%', background: item.color, flexShrink: 0, display: 'inline-block' }} />
                       <div>
                         <div style={{ fontWeight: 800, fontSize: 14, lineHeight: 1.1, color: '#243041' }}>{item.label}</div>
-                        <div style={{ fontSize: 12, color: '#98a2b3', marginTop: 4 }}>{item.count} productos ({rows.length ? Math.round(item.count / rows.length * 100) : 0}%)</div>
+                        <div style={{ fontSize: 12, color: '#98a2b3', marginTop: 4 }}>{item.count} variantes ({rows.length ? Math.round(item.count / rows.length * 100) : 0}%)</div>
                       </div>
                     </div>
                   ))}

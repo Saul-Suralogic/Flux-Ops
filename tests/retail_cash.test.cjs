@@ -1,0 +1,26 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path')
+const {createSqliteStore}=require('../dist/main/sqlite_store.js')
+const {prepareRetailCash,cashStatus,openRetailCash,moveRetailCash,closeRetailCash}=require('../dist/main/retail_cash.js')
+test('cash session reconciles receipts, movements and closing difference',async()=>{
+ const SQL=await require('sql.js')(),raw=new SQL.Database(),dir=fs.mkdtempSync(path.join(os.tmpdir(),'flux-cash-'))
+ try{
+ raw.run('CREATE TABLE tickets(id INTEGER PRIMARY KEY,total REAL);CREATE TABLE retail_checkout_receipts(ticket_id INTEGER PRIMARY KEY,result TEXT);INSERT INTO tickets VALUES(1,900)')
+ const {db}=createSqliteStore(SQL,raw,path.join(dir,'test.db'));prepareRetailCash(db)
+ const actor={id:1,username:'admin'}
+ assert.equal(cashStatus(db),null)
+ assert.equal(openRetailCash(db,500,actor).expected_cents,50000)
+ assert.throws(()=>openRetailCash(db,500,actor))
+ db.prepare('INSERT INTO tickets VALUES(?,?)').run([2,400])
+ db.prepare('INSERT INTO retail_checkout_receipts VALUES(?,?)').run([2,JSON.stringify({cash:300,change:50,card:150})])
+ assert.equal(cashStatus(db).expected_cents,75000)
+ assert.equal(cashStatus(db).card_cents,15000)
+ assert.throws(()=>moveRetailCash(db,{kind:'retiro',amount:800,reason:'test'},actor))
+ moveRetailCash(db,{kind:'entrada',amount:100,reason:'Fondo adicional'},actor)
+ moveRetailCash(db,{kind:'retiro',amount:200,reason:'Gasto'},actor)
+ assert.equal(cashStatus(db).expected_cents,65000)
+ const closed=closeRetailCash(db,630,actor);assert.equal(closed.difference_cents,-2000)
+ assert.equal(cashStatus(db),null)
+ assert.throws(()=>closeRetailCash(db,630,actor))
+ assert.equal(openRetailCash(db,100,actor).tickets,0)
+ }finally{fs.rmSync(dir,{recursive:true,force:true})}
+})

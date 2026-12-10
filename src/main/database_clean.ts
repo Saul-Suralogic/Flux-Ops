@@ -1,3 +1,4 @@
+import {prepareRetailCash,cashStatus,openRetailCash,moveRetailCash,closeRetailCash} from './retail_cash'
 import { prepareRetailCheckout, checkoutRetail } from './retail_checkout'
 import { moveRetailStock, retailMovementHistory } from './retail_movements'
 import { saveRetailProduct, saveRetailVariant } from './retail_catalog'
@@ -545,7 +546,7 @@ export const initDatabase = async (userDataPath: string) => {
       // ignore
     }
 
-    if (preview) prepareRetailCheckout(db)
+    if (preview) {prepareRetailCheckout(db);prepareRetailCash(db)}
     persist()
     console.log('[main][db] sql.js ready')
     return
@@ -558,6 +559,10 @@ export const initDatabase = async (userDataPath: string) => {
 }
 
 export const dbApi = {
+  cashStatus: () => cashStatus(db),
+  openRetailCash: (amount:number,actor:{id:number;username:string}) => openRetailCash(db,amount,actor),
+  moveRetailCash: (input:any,actor:{id:number;username:string}) => moveRetailCash(db,input,actor),
+  closeRetailCash: (amount:number,actor:{id:number;username:string}) => closeRetailCash(db,amount,actor),
   checkoutRetail: (input:any, actor:{id:number;username:string}) => checkoutRetail(db,input,actor),
   moveRetailStock: (input:any, actor:{id:number;username:string}) => moveRetailStock(db,input,actor),
   retailMovementHistory: (id:number) => retailMovementHistory(db,id),

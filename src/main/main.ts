@@ -106,12 +106,13 @@ app.whenReady().then(async () => {
   }
   let retailAdmin = false
   let retailActor: {id:number;username:string} | null = null
+  const cashChannels = new Set(['cashStatus','openRetailCash','moveRetailCash','closeRetailCash'])
   const retailWriteChannels = new Set(['saveRetailProduct','saveRetailVariant','moveRetailStock','retailMovementHistory'])
   const readOnlyChannels = new Set(['getProducts','getInventory','getRetailMode','readInventoryCsv','getProductImagePath','getUsers','getOrders','getCancelledOrdersCount','login','getReports','getStaff','getAllSales','readSalesCsv','getTables','getIngredientHistory','checkCombinedOrderAvailability'])
   const handle = (channel: string, listener: Parameters<typeof ipcMain.handle>[1]) => {
     ipcMain.handle(channel, (event, ...args) => {
       if (retailWriteChannels.has(channel) && (!retailPreview || !retailAdmin)) return { success: false, error: 'Se requiere administrador comercial' }
-      if (retailPreview && channel !== 'checkoutRetail' && !readOnlyChannels.has(channel) && !retailWriteChannels.has(channel)) return { success: false, error: 'retail_preview_read_only' }
+      if (retailPreview && channel !== 'checkoutRetail' && !cashChannels.has(channel) && !readOnlyChannels.has(channel) && !retailWriteChannels.has(channel)) return { success: false, error: 'retail_preview_read_only' }
       return listener(event, ...args)
     })
   }
@@ -214,6 +215,13 @@ app.whenReady().then(async () => {
   // createWindow will be called after IPC handlers are registered
 
   handle('getRetailMode', () => retailPreview)
+  for(const channel of cashChannels) handle(channel, (_e,input:any) => {
+    if(!retailPreview || !retailActor) return {success:false,error:'Sesión comercial requerida'}
+    try {
+      const data=channel==='cashStatus'?dbApi.cashStatus():channel==='openRetailCash'?dbApi.openRetailCash(input,retailActor):channel==='moveRetailCash'?dbApi.moveRetailCash(input,retailActor):dbApi.closeRetailCash(input,retailActor)
+      return {success:true,data}
+    }catch(error){return {success:false,error:(error as Error).message}}
+  })
   handle('checkoutRetail', (_e,input:any) => {
     if (!retailPreview || !retailActor) return {success:false,error:'Sesión comercial requerida'}
     try {

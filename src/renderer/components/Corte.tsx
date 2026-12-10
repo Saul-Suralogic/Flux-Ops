@@ -1,4 +1,3 @@
-import RetailCashPanel from './RetailCashPanel'
 import React, { useEffect, useState, useRef } from 'react'
 
 function parseDbDate(s: any){
@@ -351,8 +350,6 @@ export default function Corte({ allSales = [], salesLoaded = false, ordersChange
             {notification}
           </div>
         )}
-
-        <RetailCashPanel revision={allSales}/>
         {!salesLoaded && <div>Cargando...</div>}
 
         {salesLoaded && summary && (

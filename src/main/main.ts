@@ -47,9 +47,7 @@ function createWindow() {
 
   if (isDev) {
     win.loadURL('http://localhost:5180')
-    try {
-      win.webContents.openDevTools()
-    } catch (e) { /* ignore */ }
+    // DevTools remain available manually; do not open them on startup.
     win.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
       console.error('[main] renderer did-fail-load', { errorCode, errorDescription, validatedURL })
       try {
